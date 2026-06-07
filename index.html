@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>TOSM Feedback Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#0f1117;--card:#1a1d27;--c2:#22263a;--bd:#2e3354;--ac:#5b6af0;
+  --gr:#22c55e;--re:#ef4444;--ye:#f59e0b;--cy:#06b6d4;--pu:#a855f7;
+  --tx:#e2e8f0;--mu:#8892a4;--wh:#fff;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',sans-serif;font-size:14px;}
+
+/* topbar */
+.topbar{background:var(--card);border-bottom:1px solid var(--bd);padding:0 24px;
+  display:flex;align-items:center;height:52px;position:sticky;top:0;z-index:100;}
+.logo{font-weight:700;font-size:15px;color:var(--wh);margin-right:28px;}
+.logo span{color:var(--ac);}
+.tb{background:none;border:none;color:var(--mu);padding:0 16px;height:52px;cursor:pointer;
+  font-size:13px;font-weight:500;border-bottom:2px solid transparent;transition:.2s;}
+.tb:hover{color:var(--tx);}
+.tb.on{color:var(--wh);border-bottom-color:var(--ac);}
+.bdg{background:var(--re);color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;margin-left:5px;}
+.sp{flex:1;}
+.xbtn{background:rgba(91,106,240,.15);border:1px solid var(--ac);color:#a5b4fc;
+  border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:600;
+  display:flex;align-items:center;gap:6px;transition:.2s;white-space:nowrap;}
+.xbtn2{background:rgba(34,197,94,.12);border-color:#22c55e;color:#86efac;margin-left:8px;}
+.xbtn:hover{background:var(--ac);color:#fff;}
+
+/* pages */
+.pg{display:none;padding:24px;max-width:1400px;margin:0 auto;}
+.pg.on{display:block;}
+.ph{margin-bottom:20px;}
+.ph h2{font-size:18px;font-weight:700;}
+.ph p{color:var(--mu);font-size:13px;margin-top:4px;}
+
+/* stat cards */
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+@media(max-width:700px){.sg{grid-template-columns:1fr 1fr;}}
+.sc{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px 20px;}
+.sc .lb{color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+.sc .vl{font-size:28px;font-weight:700;line-height:1;}
+.sc .sb{color:var(--mu);font-size:12px;margin-top:6px;}
+.sc.blue .vl{color:var(--ac);}
+.sc.red .vl{color:var(--re);}
+.sc.green .vl{color:var(--gr);}
+.sc.yellow .vl{color:var(--ye);}
+
+/* charts row */
+.cg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px;}
+@media(max-width:900px){.cg{grid-template-columns:1fr;}}
+.cc{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px;}
+.cc h3{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px;}
+.cw{position:relative;height:220px;}
+
+/* priority bars */
+.pb-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--bd);}
+.pb-row:last-child{border-bottom:none;}
+.pb-lbl{width:65px;font-size:13px;font-weight:600;}
+.pb-track{flex:1;height:24px;background:var(--c2);border-radius:7px;overflow:hidden;}
+.pb-fill{height:100%;border-radius:7px;display:flex;align-items:center;justify-content:flex-end;
+  padding-right:10px;transition:width .6s;}
+.pb-fill span{font-size:12px;font-weight:700;color:#fff;}
+.pb-n{width:36px;text-align:right;font-size:13px;font-weight:700;}
+.pb-pct{width:38px;text-align:right;font-size:11px;color:var(--mu);}
+
+/* top issues */
+.ti-list{display:flex;flex-direction:column;gap:12px;margin-bottom:24px;}
+.ti-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;
+  padding:16px 20px;display:flex;gap:16px;transition:border-color .2s;}
+.ti-card:hover{border-color:rgba(91,106,240,.4);}
+.ti-left{display:flex;flex-direction:column;align-items:center;gap:8px;flex-shrink:0;width:46px;}
+.ti-rank{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:16px;font-weight:800;color:#fff;}
+.ti-rank.r1{background:linear-gradient(135deg,#ef4444,#dc2626);}
+.ti-rank.r2{background:linear-gradient(135deg,#f97316,#ea580c);}
+.ti-rank.r3{background:linear-gradient(135deg,#f59e0b,#d97706);}
+.ti-rank.r4{background:linear-gradient(135deg,#6366f1,#4f46e5);}
+.ti-rank.r5{background:linear-gradient(135deg,#8b5cf6,#7c3aed);}
+.ti-rank.r6{background:linear-gradient(135deg,#06b6d4,#0891b2);}
+.ti-cnt{background:var(--c2);border-radius:6px;padding:3px 8px;
+  font-size:11px;font-weight:700;text-align:center;white-space:nowrap;}
+.ti-body{flex:1;min-width:0;}
+.ti-hrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;}
+.ti-title{font-weight:700;font-size:15px;}
+.hi-pill{font-size:11px;padding:2px 8px;border-radius:5px;font-weight:600;
+  background:rgba(239,68,68,.2);color:#fca5a5;}
+.ow-pill{font-size:11px;padding:2px 8px;border-radius:5px;
+  background:rgba(91,106,240,.15);color:#a5b4fc;}
+.ti-desc{font-size:12px;color:var(--mu);margin-bottom:8px;}
+.ti-samples{background:var(--c2);border-radius:8px;padding:8px 12px;
+  border-left:3px solid var(--bd);margin-bottom:8px;}
+.ti-sample{font-size:12px;color:var(--mu);padding:2px 0;line-height:1.5;}
+.ti-sample::before{content:'💬 ';}
+.ti-arow{display:flex;align-items:flex-start;gap:7px;}
+.ti-atag{font-size:11px;color:var(--ye);background:rgba(245,158,11,.1);
+  border-radius:4px;padding:2px 7px;white-space:nowrap;flex-shrink:0;}
+.ti-atxt{font-size:12px;color:var(--tx);line-height:1.5;}
+
+/* owner dist */
+.od-wrap{background:var(--card);border:1px solid var(--bd);border-radius:12px;
+  padding:20px;margin-bottom:24px;}
+.od-wrap h3{font-size:14px;font-weight:700;margin-bottom:16px;}
+.od-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 32px;}
+@media(max-width:700px){.od-grid{grid-template-columns:1fr;}}
+.od-row{padding:8px 0;border-bottom:1px solid var(--bd);}
+.od-row:last-child{border-bottom:none;}
+.od-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.od-name{font-size:13px;font-weight:500;}
+.od-val{font-size:13px;font-weight:700;}
+.od-pct{font-size:11px;color:var(--mu);margin-left:4px;}
+.od-bar{height:7px;background:var(--c2);border-radius:4px;overflow:hidden;}
+.od-fill{height:100%;border-radius:4px;transition:width .5s;}
+
+/* insight cards */
+.ig{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+@media(max-width:800px){.ig{grid-template-columns:1fr;}}
+.ic{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px;}
+.ic h3{font-size:14px;font-weight:600;margin-bottom:14px;}
+.ii{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);}
+.ii:last-child{border-bottom:none;}
+.ii-b{flex:1;}
+.ii-t{font-weight:500;font-size:13px;}
+.ii-s{color:var(--mu);font-size:12px;margin-top:2px;}
+.rb{height:7px;border-radius:4px;background:var(--c2);margin-top:6px;overflow:hidden;}
+.rf{height:100%;border-radius:4px;}
+.ar{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);align-items:flex-start;}
+.ar:last-child{border-bottom:none;}
+.dt{width:10px;height:10px;border-radius:50%;margin-top:3px;flex-shrink:0;}
+.dt.h{background:var(--re);}
+.dt.m{background:var(--ye);}
+.dt.l{background:var(--gr);}
+.ot{font-size:11px;color:#a5b4fc;background:rgba(91,106,240,.12);
+  border-radius:4px;padding:1px 7px;margin-left:6px;}
+
+/* table */
+.fb{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+.fb input[type=text]{background:var(--card);border:1px solid var(--bd);border-radius:8px;
+  padding:8px 12px;color:var(--tx);font-size:13px;outline:none;width:230px;}
+.fb input[type=text]:focus{border-color:var(--ac);}
+.fb select{background:var(--card);border:1px solid var(--bd);border-radius:8px;
+  padding:8px 12px;color:var(--tx);font-size:13px;outline:none;cursor:pointer;}
+.rfo{display:flex;align-items:center;gap:8px;padding:7px 12px;
+  background:var(--card);border:1px solid var(--bd);border-radius:8px;
+  cursor:pointer;user-select:none;transition:.2s;flex-shrink:0;}
+.rfo:hover{border-color:var(--ac);}
+.rfo.on{border-color:var(--ac);background:rgba(91,106,240,.08);}
+.rfo-tr{width:32px;height:18px;background:var(--bd);border-radius:9px;position:relative;transition:.2s;}
+.rfo.on .rfo-tr{background:var(--ac);}
+.rfo-th{width:12px;height:12px;background:#fff;border-radius:50%;
+  position:absolute;top:3px;left:3px;transition:.2s;}
+.rfo.on .rfo-th{left:17px;}
+.rfo-lb{font-size:12px;font-weight:600;white-space:nowrap;}
+.dg{display:flex;align-items:center;gap:8px;}
+.dg label{font-size:12px;color:var(--mu);white-space:nowrap;}
+.dg input[type=date]{background:var(--card);border:1px solid var(--bd);border-radius:8px;
+  padding:7px 10px;color:var(--tx);font-size:13px;outline:none;color-scheme:dark;width:148px;}
+.dg input[type=date]:focus{border-color:var(--ac);}
+.vs{width:1px;height:24px;background:var(--bd);flex-shrink:0;}
+.cl{color:var(--mu);font-size:12px;margin-left:auto;white-space:nowrap;}
+.tw{background:var(--card);border:1px solid var(--bd);border-radius:12px;
+  overflow:hidden;overflow-x:auto;max-height:62vh;overflow-y:auto;}
+table{width:100%;border-collapse:collapse;}
+th{background:var(--c2);padding:10px 12px;text-align:left;font-size:11px;
+  color:var(--mu);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;}
+td{padding:9px 12px;border-bottom:1px solid var(--bd);font-size:12px;vertical-align:top;}
+tr:hover td{background:rgba(91,106,240,.04);}
+.tc{max-width:260px;word-break:break-word;line-height:1.5;}
+.tn{white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis;color:var(--mu);}
+.td{white-space:nowrap;color:var(--mu);font-size:11px;}
+.es{text-align:center;padding:48px;color:var(--mu);}
+.pl{display:inline-block;border-radius:5px;padding:2px 7px;font-size:11px;font-weight:600;}
+.pn{background:rgba(239,68,68,.15);color:#fca5a5;}
+.pp{background:rgba(34,197,94,.15);color:#86efac;}
+.pu2{background:rgba(148,163,184,.1);color:#94a3b8;}
+.ph2{background:rgba(239,68,68,.2);color:#fca5a5;}
+.pm{background:rgba(245,158,11,.2);color:#fde68a;}
+.plo{background:rgba(34,197,94,.2);color:#86efac;}
+.pna{background:var(--c2);color:var(--mu);}
+.cb{display:inline-block;border-radius:5px;padding:2px 7px;font-size:11px;}
+.cMi{background:rgba(239,68,68,.15);color:#fca5a5;}
+.cBu{background:rgba(249,115,22,.15);color:#fdba74;}
+.cLo{background:rgba(168,85,247,.15);color:#d8b4fe;}
+.cGa{background:rgba(6,182,212,.15);color:#67e8f9;}
+.cBa{background:rgba(245,158,11,.15);color:#fde68a;}
+.cFe{background:rgba(99,102,241,.15);color:#c7d2fe;}
+.cPo{background:rgba(34,197,94,.15);color:#86efac;}
+.cCu{background:rgba(148,163,184,.12);color:#cbd5e1;}
+.cNe{background:rgba(239,68,68,.1);color:#fca5a5;}
+.cSp{background:rgba(100,116,139,.1);color:#64748b;}
+.owp{display:inline-block;border-radius:5px;padding:2px 7px;font-size:11px;
+  background:rgba(91,106,240,.12);color:#a5b4fc;white-space:nowrap;}
+
+/* upload */
+.um{display:flex;gap:10px;margin-bottom:20px;}
+.mb{flex:1;background:var(--card);border:1px solid var(--bd);border-radius:10px;
+  padding:14px;cursor:pointer;text-align:center;transition:.2s;}
+.mb:hover,.mb.on{border-color:var(--ac);background:rgba(91,106,240,.06);}
+.mi{font-size:22px;margin-bottom:6px;}
+.mt{font-weight:600;font-size:13px;}
+.md{color:var(--mu);font-size:11px;margin-top:3px;}
+.dz{border:2px dashed var(--bd);border-radius:12px;padding:48px;text-align:center;
+  cursor:pointer;transition:.2s;background:var(--card);margin-bottom:20px;}
+.dz:hover,.dz.ov{border-color:var(--ac);background:rgba(91,106,240,.05);}
+.dz .di{font-size:40px;margin-bottom:12px;}
+.dz h3{font-size:15px;font-weight:600;margin-bottom:6px;}
+.dz p{color:var(--mu);font-size:13px;}
+.pc{background:var(--card);border:1px solid var(--bd);border-radius:12px;
+  padding:20px;margin-bottom:16px;display:none;}
+.ph3{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.ph3 h3{font-size:14px;font-weight:600;}
+.cm{background:var(--c2);border-radius:10px;padding:16px;margin-bottom:16px;}
+.cm h4{font-size:11px;color:var(--mu);text-transform:uppercase;margin-bottom:10px;}
+.cr{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px;}
+.cr span{width:100px;}
+.cr select{background:var(--card);border:1px solid var(--bd);border-radius:6px;
+  padding:4px 8px;color:var(--tx);font-size:12px;outline:none;}
+.prg{height:4px;background:var(--c2);border-radius:2px;overflow:hidden;margin-top:8px;display:none;}
+.pf{height:100%;background:var(--ac);width:0;transition:width .2s;border-radius:2px;}
+.lg{background:var(--c2);border-radius:8px;padding:12px;font-size:12px;
+  max-height:100px;overflow-y:auto;display:none;margin-top:8px;}
+.lok{color:var(--gr);}
+.lin{color:var(--cy);}
+.br{display:flex;justify-content:flex-end;gap:10px;margin-top:14px;}
+.btn{background:var(--ac);color:#fff;border:none;border-radius:8px;padding:9px 20px;
+  cursor:pointer;font-size:13px;font-weight:600;transition:.2s;}
+.btn:hover{background:#4a59e0;}
+.btn:disabled{opacity:.5;cursor:default;}
+.bg{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:8px;
+  padding:8px 16px;cursor:pointer;font-size:13px;transition:.2s;}
+.bg:hover{border-color:var(--ac);color:var(--ac);}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">TOSM <span>Feedback</span></div>
+  <button class="tb on" onclick="showTab('dash',this)">📊 Overview</button>
+  <button class="tb" onclick="showTab('tbl',this)">📋 Feedback Table</button>
+  <button class="tb" onclick="showTab('up',this)">⬆️ Upload CSV
+    <span class="bdg" id="newBdg" style="display:none">New</span>
+  </button>
+  <div class="sp"></div>
+  <button class="xbtn" onclick="dlReport()">📊 Export Report</button>
+  <button class="xbtn xbtn2" onclick="dlXlsx()" title="Export raw data">⬇️ .xlsx</button>
+</div>
+
+<!-- OVERVIEW -->
+<div class="pg on" id="pg-dash">
+  <div class="ph">
+    <h2>Player Feedback — Tree of Savior M Extreme</h2>
+    <p>TOSM Patch Update · <span id="ttl">0</span> entries · <span id="dr"></span></p>
+  </div>
+  <div class="sg" id="sg"></div>
+  <div class="cg">
+    <div class="cc"><h3>Category</h3><div class="cw"><canvas id="ccat"></canvas></div></div>
+    <div class="cc"><h3>Sentiment</h3><div class="cw"><canvas id="csent"></canvas></div></div>
+    <div class="cc" id="prioCard"><h3>Priority Level</h3><div id="pbrows"></div></div>
+  </div>
+  <h3 style="font-size:14px;font-weight:700;margin-bottom:14px">🔥 Top Issues (High Priority)</h3>
+  <div class="ti-list" id="tiList"></div>
+  <div class="od-wrap"><h3>👥 Suggested Owner Distribution</h3><div class="od-grid" id="odGrid"></div></div>
+  <div class="ig">
+    <div class="ic"><h3>⚠️ Risk Assessment</h3><div id="risk"></div></div>
+    <div class="ic"><h3>📌 Key Patterns</h3><div id="patt"></div></div>
+  </div>
+  <div class="ig">
+    <div class="ic" style="grid-column:1/-1">
+      <h3>💡 Recommended Actions</h3>
+      <div id="acts" style="display:grid;grid-template-columns:1fr 1fr;gap:0"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="pg" id="pg-tbl">
+  <div class="ph"><h2>Feedback Table</h2><p>Browse, filter, and search all classified entries</p></div>
+  <div class="fb">
+    <input type="text" id="sq" placeholder="🔍 ค้นหา comment / ชื่อ..." oninput="filt()">
+    <select id="fc" onchange="filt()"><option value="">All Categories</option></select>
+    <select id="fs" onchange="filt()">
+      <option value="">All Sentiments</option>
+      <option>Negative</option><option>Positive</option><option>Neutral</option>
+    </select>
+    <select id="fp" onchange="filt()">
+      <option value="">All Priorities</option>
+      <option>High</option><option>Medium</option><option>Low</option>
+    </select>
+    <select id="fo" onchange="filt()"><option value="">All Owners</option></select>
+  </div>
+  <div class="fb" style="margin-top:4px;margin-bottom:16px">
+    <div class="rfo" id="rfoBtn" onclick="togRFO()">
+      <div class="rfo-tr"><div class="rfo-th"></div></div>
+      <span class="rfo-lb">Real Feedback Only</span>
+    </div>
+    <span style="font-size:11px;color:var(--mu)">ซ่อน คำชม / ขอบคุณ / spam</span>
+    <div class="vs"></div>
+    <div class="dg">
+      <label>วันที่</label>
+      <input type="date" id="df" onchange="filt()">
+      <label>ถึง</label>
+      <input type="date" id="dt" onchange="filt()">
+      <button class="bg" style="padding:6px 12px;font-size:12px" onclick="clrDt()">✕ ล้าง</button>
+    </div>
+    <span class="cl" id="rc">— รายการ</span>
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr>
+        <th style="width:32px">#</th>
+        <th style="width:95px">Date</th>
+        <th style="width:120px">Name</th>
+        <th>Comment</th>
+        <th style="width:135px">Category</th>
+        <th style="width:76px">Sentiment</th>
+        <th style="width:68px">Priority</th>
+        <th style="width:140px">Suggested Owner</th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- UPLOAD -->
+<div class="pg" id="pg-up">
+  <div class="ph"><h2>Upload New CSV</h2><p>classify อัตโนมัติ — Empty/Noise ถูกตัดออกเสมอ</p></div>
+  <div class="um">
+    <div class="mb on" id="mRep" onclick="setM('r')"><div class="mi">🔄</div><div class="mt">Replace Data</div><div class="md">แทนที่ข้อมูลทั้งหมด</div></div>
+    <div class="mb" id="mMrg" onclick="setM('m')"><div class="mi">➕</div><div class="mt">Merge / Append</div><div class="md">รวมกับข้อมูลเดิม</div></div>
+  </div>
+  <div class="dz" id="dz" onclick="document.getElementById('fi').click()"
+    ondragover="event.preventDefault();this.classList.add('ov')"
+    ondragleave="this.classList.remove('ov')"
+    ondrop="onDrop(event)">
+    <div class="di">📂</div>
+    <h3>วาง CSV ที่นี่ หรือคลิกเพื่อเลือกไฟล์</h3>
+    <p>รองรับ .csv · UTF-8 · ขนาดไม่เกิน 10MB</p>
+    <input type="file" id="fi" accept=".csv" style="display:none" onchange="ldFile(this.files[0])">
+  </div>
+  <div class="pc" id="pvCard">
+    <div class="ph3"><h3 id="pvTtl">Preview</h3><span id="pvMeta" style="color:var(--mu);font-size:12px"></span></div>
+    <div class="cm"><h4>Column Mapping</h4><div id="cmR"></div></div>
+    <div class="prg" id="prg"><div class="pf" id="pf"></div></div>
+    <div class="lg" id="lg"></div>
+    <div class="tw" style="max-height:200px;margin-top:14px">
+      <table>
+        <thead><tr><th>Row</th><th>Comment</th><th>Category</th><th>Sentiment</th><th>Priority</th><th>Owner</th></tr></thead>
+        <tbody id="pvB"></tbody>
+      </table>
+    </div>
+    <div class="br">
+      <button class="bg" onclick="cancelUp()">Cancel</button>
+      <button class="btn" id="impBtn" onclick="doImp()">✨ Classify &amp; Import</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const OW = {
+  'Missing Reward':'Product / QA','Bug Report':'Developer / QA','Login Issue':'Developer',
+  'Gacha & Content':'Marketing / Game Design','Game Balance':'Game Design / Product',
+  'Feature Request':'Game Design / Product','Customer Service':'Community',
+  'Negative Feedback':'Community / Marketing','Positive Feedback':'Community',
+};
+const OW_COLOR = {
+  'Product / QA':'#ef4444','Developer / QA':'#f97316','Developer':'#f59e0b',
+  'Game Design':'#6366f1','Game Design / Product':'#8b5cf6',
+  'Marketing / Game Design':'#06b6d4','Community':'#22c55e',
+  'Community / Marketing':'#64748b','Community / Product':'#475569',
+};
+const IM = {
+  'Missing Reward':{ic:'🎁',ds:'รางวัลไม่เข้า / ของที่ควรได้รับไม่มา',ac:'ตรวจสอบ batch reward pipeline และ restore ของให้ผู้เล่นที่ได้รับผลกระทบ'},
+  'Bug Report':{ic:'🐛',ds:'เกมเด้ง / ไอเทมหาย / ฟีเจอร์ผิดปกติ',ac:'Hotfix เร่งด่วน — ตรวจ crash log และ item integrity หลังแพตช์'},
+  'Login Issue':{ic:'🔒',ds:'ล็อกอินไม่ได้ / อัปเดตไม่ขึ้น บน Huawei, iPad, App Store',ac:'Submit emergency patch ให้ App Store และแก้ Huawei login loop'},
+  'Game Balance':{ic:'⚖️',ds:'ความยากไม่สมดุลหลังแพตช์ / shop reset ไม่แจ้งล่วงหน้า',ac:'ทบทวน patch note ก่อน deploy และแจ้ง shop reset ล่วงหน้า 48 ชม.'},
+  'Gacha & Content':{ic:'🎰',ds:'นโยบาย Web Gacha ไม่ชัดเจน / rate ต่ำ',ac:'ระบุใน patch note ว่า Gacha ตัวไหนจะ/ไม่เข้าตู้ในเกม'},
+  'Customer Service':{ic:'💬',ds:'คำถามที่ยังไม่ได้รับคำตอบ / ขอ compensation',ac:'ตั้ง response SLA และทำ FAQ สำหรับคำถามที่ถามซ้ำบ่อย'},
+  'Negative Feedback':{ic:'😤',ds:'ความไม่พอใจโดยรวม / ความน่าเชื่อถือของทีมงาน',ac:'สื่อสารเชิงรุก — แจ้ง roadmap และ compensation plan'},
+  'Feature Request':{ic:'💡',ds:'ผู้เล่นรอฟีเจอร์หรือ class ใหม่',ac:'แจ้ง timeline ที่ชัดเจนในช่องทาง official'},
+};
+const RANKS = ['r1','r2','r3','r4','r5','r6'];
+const NOISE = new Set(['Positive Feedback','Spam/Irrelevant']);
+const isNoise = x => NOISE.has(x.cat) || (x.cat==='Customer Service' && x.sent==='Positive');
+const CK = c => (c||'').replace(/[^a-zA-Z]/g,'').substring(0,2);
+
+// seed data (Empty/Noise removed, owner pre-assigned)
+const SD = [
+  {id:1,dt:'2026-05-21',name:'Flan Carter',comment:'เซิฟใหม่ทำกิจปืนได้ไหมครับ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:2,dt:'2026-05-21',name:'Pudit Ryotaro Sa-nguanchuea',comment:'แก้หน่อยครับตัวเกมของ huawei ล็อคอินแล้วเด้งโหลดเกมให้ล็อคอินใหม่ เข้าเล่นเกมไม่ได้ครับ',cat:'Login Issue',sent:'Negative',prio:'High',owner:'Developer'},
+  {id:3,dt:'2026-05-21',name:'BoyPz Ch',comment:'ตู้การ์ชามันบัคครับ มีแต่เหลือครับ',cat:'Bug Report',sent:'Negative',prio:'Medium',owner:'Developer / QA'},
+  {id:4,dt:'2026-05-21',name:'LayFon Tanawit Fireyer',comment:'เรทกาชาตัวเรทอัพ น่าเกลียดมาก',cat:'Gacha & Content',sent:'Negative',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:5,dt:'2026-05-21',name:'อย่าจำฉันเลย',comment:'มันขึ้นไม่รองรับเกมตอนจะอัพเดตอะแอด',cat:'Login Issue',sent:'Negative',prio:'High',owner:'Developer'},
+  {id:6,dt:'2026-05-21',name:'Can Wongcharoensin',comment:'เติม Level Pass ไป อัน Veteran Growth Pass: II ของเลเวล 135 ที่มีให้การ์ดสีแดง 4 ใบ ไม่มีมาด้วยนะครับ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:7,dt:'2026-05-21',name:'Flan Carter',comment:'ตอบด้วยครับ ถ้าเซิฟใหม่ไม่ได้กิจเวลปืน จะได้ไม่ต้องเล่นมันเหลือ 7วัน',cat:'Customer Service',sent:'Negative',prio:'Low',owner:'Community'},
+  {id:8,dt:'2026-05-21',name:'Buntham Sodsree',comment:'ของปืนไม่เห็นได้เลย',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:9,dt:'2026-05-21',name:"บารมี' คนจน",comment:'ทำไมรอบนี้เปนแบบนี้ครับ ไม่มีในไอแพต',cat:'Login Issue',sent:'Negative',prio:'Medium',owner:'Developer'},
+  {id:10,dt:'2026-05-21',name:'Pudit Ryotaro Sa-nguanchuea',comment:'Login. วนอยู่แบบนี้ไม่มีเซิฟให้เลือกครับ',cat:'Login Issue',sent:'Negative',prio:'High',owner:'Developer'},
+  {id:11,dt:'2026-05-21',name:'อย่าจำฉันเลย',comment:'โหลดพ่าน apkแทนไปก่อนแล้ว รอของรางวัลปืนเข้า',cat:'Customer Service',sent:'Neutral',prio:'-',owner:'Community'},
+  {id:12,dt:'2026-05-21',name:'Pudit Ryotaro Sa-nguanchuea',comment:'ตั้งแล้วเป็นเหมือนเดิมครับ มันไม่มีเซิฟเวอร์ให้เลือก',cat:'Login Issue',sent:'Negative',prio:'High',owner:'Developer'},
+  {id:13,dt:'2026-05-21',name:'Der Shayanan',comment:'ตอนนี้เก็บเลเวลปืนที่เซิฟ Valkyrine ยังมีกิจกรรมอยู่ไหมครับ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:14,dt:'2026-05-21',name:'Pudit Ryotaro Sa-nguanchuea',comment:'ได้แล้วครับแอด ขอบคุณครับ',cat:'Customer Service',sent:'Positive',prio:'-',owner:'Community'},
+  {id:15,dt:'2026-05-21',name:'Hong Chatchawan',comment:'สกิลหอก rank3 อันขวาบน อัพไม่ได้ครับ กดแล้วเด้งออกครับ',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:16,dt:'2026-05-21',name:'Pakornpon Petanque Mongkonwong',comment:'แจกเกลือมาทั้งเข่งเลยมั้ยครับเนี่ย ไม่มีสีรุ้งให้เห็นเลย',cat:'Gacha & Content',sent:'Negative',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:17,dt:'2026-05-21',name:'Warintorn Songhong',comment:'ได้เวลาเปิดคลาส Lancer แล้ว ⚔️',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:18,dt:'2026-05-21',name:'Weerawat Wattanakorn',comment:'พอเลเวล130แล้วเด้งแบบนี้ขึ้นมาครับ',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:19,dt:'2026-05-21',name:'Weerawat Wattanakorn',comment:'แล้วตัวเกมก็เด้งหลุด',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:20,dt:'2026-05-21',name:'เจมส์ เพิร์คส',comment:'เด้งสะบัดเลยตอนนี้ แก้อ๊ะ',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:21,dt:'2026-05-21',name:'Nuntaphop Khunnut',comment:'เซิฟใหม่ไม่มีกิจอะไรเหรอ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:22,dt:'2026-05-21',name:'Wicha Chapukdee',comment:'ร้านค้าเอ็กต้า อยู่ดีๆมาเอาออกแล้ว คนที่เวล 130 ไม่ทันก่อนเอาออกก็เสียผลประโยชน์สิ',cat:'Game Balance',sent:'Negative',prio:'Medium',owner:'Game Design / Product'},
+  {id:23,dt:'2026-05-21',name:'Tae Thachaila',comment:'กิจนี้สำหรับเซิฟใหม่ Jurate อยากให้เริ่มรับของรางวัลได้เลย ไม่ใช่รอวันที่ 28',cat:'Game Balance',sent:'Negative',prio:'High',owner:'Game Design / Product'},
+  {id:24,dt:'2026-05-21',name:'Patthratorn Boonmalert',comment:'กิจกรรมเก็บเลเวล Set B นี่ต้องทำหอกเวล 110ก่อนถึงรับได้หรอครับ',cat:'Customer Service',sent:'Neutral',prio:'Medium',owner:'Community'},
+  {id:25,dt:'2026-05-21',name:'Sakhorn Simeuang',comment:'เหมือนแพตช์นี้ บอส ลงดันเจี้ยน ตีแรงขึ้นและถึกทนขึ้น ตอนนี้ลงขั้นเดิมแต่กลับไม่ผ่านตายเอาๆ',cat:'Game Balance',sent:'Negative',prio:'High',owner:'Game Design'},
+  {id:26,dt:'2026-05-21',name:'Tae Thachaila',comment:'จากใจผู้เล่นเก่า มาลองเซิฟ Jurate ไม่งั้นผู้เล่นใหม่ลำบากครับ',cat:'Game Balance',sent:'Negative',prio:'Medium',owner:'Game Design / Product'},
+  {id:27,dt:'2026-05-21',name:'ยิ่งคาคหวัง ยิ่งเปราะบาง',comment:'ดันหินสกิล Convent 9 โคตรง่าย แล้วบอกกลัวผู้เล่นสู้ไม่ไหวเลยเอามาแพท 150',cat:'Game Balance',sent:'Negative',prio:'Medium',owner:'Game Design'},
+  {id:28,dt:'2026-05-21',name:'Patthratorn Boonmalert',comment:'แพคเลือกของสวมใส่ตามช่วงเลเวล ไร้ประโยชน์ทันทีเลยถ้าไปเริ่มวันที่ 28',cat:'Game Balance',sent:'Negative',prio:'Medium',owner:'Game Design / Product'},
+  {id:29,dt:'2026-05-21',name:'Rang Kt',comment:'สามารถเวลปืนจน120ได้อยู่ป่ะครับ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:30,dt:'2026-05-21',name:'Tapakon Onruksa',comment:'App store เกมส์ไม่มีให้อัพเดท แล้วจะเล่นยังไง',cat:'Login Issue',sent:'Negative',prio:'High',owner:'Developer'},
+  {id:31,dt:'2026-05-22',name:'Imi Opm',comment:'PCหลุดบ่อยมาก เช๊คแล้วไม่เป็นที่เน็ต',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:32,dt:'2026-05-22',name:'Adelard Soinark',comment:'ซัพคราส6ช่วยได้ดีมาก',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:33,dt:'2026-05-22',name:'Imi Opm',comment:'อ้พเดทให้ด้วย หลุดทุก3-5นาที',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:34,dt:'2026-05-22',name:'Ole Tongrat Jumnong',comment:'เยี่ยม',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:35,dt:'2026-05-23',name:'Suits Black',comment:'ขอโค้ด สำหรับ ID ใหม่เซิฟใหม่หน่อยครับ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:36,dt:'2026-05-23',name:'Wanida Pam',comment:'Lancer มาแล้ว สายแทงพร้อมเปย์ทันทีไหม',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:37,dt:'2026-05-24',name:'ช่างพุธ โครงหลังคา',comment:'สุดยอด',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:38,dt:'2026-05-26',name:'Anusorn Jardjaidee',comment:'หอก 110 แล้ว กดรับ รางวัล ที่ไหน ครับ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:39,dt:'2026-05-26',name:'Anusorn Jardjaidee',comment:'ขอบคุณ น้า',cat:'Customer Service',sent:'Positive',prio:'-',owner:'Community'},
+  {id:40,dt:'2026-05-27',name:'ซากา โม้โถะ',comment:'ถ้าปืนเลเวลถึงแค่116 จะได้ของรางวัลไหมครับ ฆ่าบอสไม่ตาย',cat:'Customer Service',sent:'Negative',prio:'Medium',owner:'Community'},
+  {id:41,dt:'2026-05-28',name:'ไผ่ สุพรรณฯ',comment:'กิจกรรมล่าบอสx2 หาอ่านตรงไหน',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:42,dt:'2026-05-14',name:'พีรศักดิ์ สุตะภักดิ์',comment:'ของรางวัลปืนก็ไม่เข้า',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:43,dt:'2026-05-14',name:'Dui Wachirawit',comment:'ลืมแอดของ120ปืนไหมคับ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:44,dt:'2026-05-14',name:'Nuttapong Chaichiangkhong',comment:'ไหนของรางวัล 120 ไม่เห็นได้เลย',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:45,dt:'2026-05-14',name:'ณัฐรดา นันธนโภคิน',comment:'ไม่ได้ของรางวัลปืน120ค่ะ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:46,dt:'2026-05-14',name:'Rc Ppn',comment:'ไหนของรางวัลกิจอาชีพปืน อุส่าเร่งเวลเพื่อเอาของมาทำตัวหลัก',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:47,dt:'2026-05-14',name:'Pan Pum',comment:'รางวัลปืนไม่เข้าครับ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:48,dt:'2026-05-14',name:'Prajak Rattanapan',comment:'ลุยยย',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:49,dt:'2026-05-14',name:'พราธร เนื่องละออ',comment:'ของรางวัลปืน120ยังไม่ได้ครับ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:50,dt:'2026-05-14',name:'Gaming Ro',comment:'ไม่ได้ขอ ขยายทำ***หรอ รอบหน้าก็ขยายแม่งครึ่งปีไปเลยนะ',cat:'Negative Feedback',sent:'Negative',prio:'Medium',owner:'Community / Marketing'},
+  {id:51,dt:'2026-05-14',name:'Jakkarin Jindarug',comment:'รางวัลปืนไม่เข้าครับ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:52,dt:'2026-05-14',name:'Yossapon Kochasanee',comment:'ของรางวัลปืนเค้าเขียนไว้ว่า จะจัดส่งให้ครบภายในวันนี้',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:53,dt:'2026-05-14',name:'ซากา โม้โถะ',comment:'ปืนพึ่ง100เมื่อวาน ไม่ได้ของรางวัลหรอครับ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:54,dt:'2026-05-14',name:'Naphat Rattanathawornkiti',comment:'ร้านแลกของที่ใช้เหรียญจาก level เกินหายไปครับ',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:55,dt:'2026-05-14',name:'Jon Gaming',comment:'ถ้าเก็บปืนได้เวล 120 เมื่อคืนตอนตี 2 จะได้ของ วีคนี้ หรือ วีคหน้าครับ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:56,dt:'2026-05-14',name:'Santisuk Yuangkamnoed',comment:'ร้านค้า Extra Level มันรีเป็นรอบ แล้วรอบนี้ก็เสียรอบแลกสิครับ',cat:'Game Balance',sent:'Negative',prio:'Medium',owner:'Game Design / Product'},
+  {id:57,dt:'2026-05-14',name:'Authaiwan Sunmuengmoon',comment:'มีใครเกมส์เด้งแบบเราบ้างคะ เด้ง 3 รอบแล้ว',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:58,dt:'2026-05-14',name:'Warintorn Songhong',comment:'เปิดตรงเวลาเลย สุดยอด',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:59,dt:'2026-05-14',name:'Ren Khongkun',comment:'ไม่มีอัพไรเลยนี่หว่า พอๆ ร้างเกิ้น 555',cat:'Negative Feedback',sent:'Negative',prio:'Low',owner:'Community / Marketing'},
+  {id:60,dt:'2026-05-14',name:'Joe Sahachai',comment:'รางวัลเวลปืนยังไม่เข้า',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:61,dt:'2026-05-15',name:'Yang Kuronoyami',comment:'ขอลิงค์เข้าดิสทีค่ะ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:62,dt:'2026-05-16',name:'Nutthapan Likitkumchorn',comment:'สอบถามทางทีมงาน ใช้กุญแจดัน argent temple ผิดชั้น สามารถแก้ไขอะไรได้ไหมครับ',cat:'Customer Service',sent:'Neutral',prio:'Medium',owner:'Community'},
+  {id:63,dt:'2026-05-07',name:'Jaonaay Thongchum',comment:'ทำไมได้แค่กิจกรรม เวล 120 เวล100 ยังไม่ได้หรอครับ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:64,dt:'2026-05-07',name:'Dolpraphob Tiendam',comment:'เย้',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:65,dt:'2026-05-07',name:'Taro Khamani',comment:'ของผมก็ไม่ได้เหมือนกัน',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:66,dt:'2026-05-07',name:'Kriangkai Jitngoen',comment:'โปะ บิดของรางวัล กิจกรรมปืนหรอ ทำไมได้แต่ของรางวัล120 แล้ว100 หายไปไหน',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:67,dt:'2026-05-07',name:'Nattawat Saelee',comment:'ของแจกปืน 1-100 ละคับ',cat:'Customer Service',sent:'Neutral',prio:'-',owner:'Community'},
+  {id:68,dt:'2026-05-07',name:'Teerasak Polsongkram',comment:'ไว!!',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:69,dt:'2026-05-07',name:'Awirut Romvilas',comment:'รางวัลปืนเวล100ไม่มีวะ หลอกลวงวะ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:70,dt:'2026-05-07',name:'Fong Uroboros',comment:'ร้าน extra level เมิงจะรี เมิงไม่บอกก่อนอะ ปิดไปแล้วพึงบอก',cat:'Game Balance',sent:'Negative',prio:'Medium',owner:'Game Design / Product'},
+  {id:71,dt:'2026-05-07',name:'Buntham Sodsree',comment:'ไม่เห็นมีของแจกปืนเวลร้อย',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:72,dt:'2026-05-07',name:'Khirirat Surarat',comment:'กาชาหน้าเวปไปไหน',cat:'Gacha & Content',sent:'Negative',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:73,dt:'2026-05-07',name:'They Themthem',comment:'น่าผิดหวังเรื่องกาชาในเกมมาก ต่อเวลาแล้ว ต่อเวลาอีก',cat:'Gacha & Content',sent:'Negative',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:74,dt:'2026-05-07',name:'ศิริรัตน์ พวษ์วิสุนรักษ์',comment:'ของชดเชย เลื่อนเวลา ดีมาก',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:75,dt:'2026-05-07',name:'Fir ST',comment:'ได้ที่สุ่มการ์ดบอสแดงแค่ใบเดียวด้วย ส่งมาเพิ่มด้วยนะครับ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:76,dt:'2026-05-07',name:'Charit Charit',comment:'ได้ของแจกเยอะมากเลยครับน่ารักที่สุดเลย',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:77,dt:'2026-05-07',name:'Fong Uroboros',comment:'ไม่มีเกมไรเล่นคับ ถ้ามีไปแน่',cat:'Negative Feedback',sent:'Negative',prio:'Low',owner:'Community / Marketing'},
+  {id:78,dt:'2026-05-07',name:'ตา ต้น',comment:'GOD หน้าเว็บไม่เข้าเกมเหรอครับ ไม่เห็นมีบอก',cat:'Gacha & Content',sent:'Neutral',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:79,dt:'2026-05-07',name:'Sukieman Art',comment:'สรุป ตู้ กาชาหน้าเว็บ หมดเวลาแล้วจะเข้าในเกมส์ไหมครับ',cat:'Gacha & Content',sent:'Neutral',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:80,dt:'2026-05-07',name:'Wanchart Na Chiangmai',comment:'กาชาไม่มา ไปแติมเซิฟ ญี่ปุ่นละนะฮะ',cat:'Gacha & Content',sent:'Negative',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:81,dt:'2026-05-07',name:'ณภัทร',comment:'กิจ 120 บอกให้การ์ดบอสแดง 2 ใบ ทำไมแจกให้ใบเดียวครับ',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+  {id:82,dt:'2026-05-07',name:'Midnights Nice',comment:'จะขยายกาชาในเกมทำเหี้ยอะไรคับ',cat:'Gacha & Content',sent:'Negative',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:83,dt:'2026-05-07',name:'Wicha Chapukdee',comment:'โป๊ะ เมล็ดชีดหายเว้ย ขยายร้านขยายกิจกรรมแล้วเหรียญชีดหายได้ไง',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:84,dt:'2026-05-07',name:'Aize Hyun',comment:'ผมลองเข้าเกมแล้วมันขึ้นแบบนี้มันเป็นอะไรครับ',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:85,dt:'2026-05-07',name:'Quest Monstor',comment:'อนาคตมีการเอาอาชีพ เนโครแมนเซอร์เข้าไหมครับ',cat:'Feature Request',sent:'Neutral',prio:'Low',owner:'Game Design / Product'},
+  {id:86,dt:'2026-05-07',name:'Mrkor Smile',comment:'งานชุ่ยเหมือนเดิม กิจปืน คนทำปืน100 3ตัว ได้ของรางวัล3รอบเลย',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:87,dt:'2026-05-07',name:'จูดาส ซ่า',comment:'เมล็ด seed หายไปไหนครับ ตอนแรกมี 9เมล็ด ตอนนี้โชว์ 0 ยังไม่ได้แลกด้วย',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:88,dt:'2026-05-07',name:'ตา ต้น',comment:'เห็นทุกครังในประกาศจะบอกว่าจะถูกนำเข้าตู้ Gachapon ในเกม แต่ครังนี้ไม่เห็นมีบอก',cat:'Gacha & Content',sent:'Neutral',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:89,dt:'2026-05-07',name:'ศิ ปาง',comment:'ฉายา Bang Bang รับได้ตรงไหนคะ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:90,dt:'2026-05-07',name:'Pond Poompich',comment:'ฉ่ำมาก',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:91,dt:'2026-05-07',name:'Pete Maker',comment:'เปื่อยไปอีก 1 อาทิตย์ หอกไม่มา ไม่มีอะไรทำ',cat:'Negative Feedback',sent:'Negative',prio:'Low',owner:'Community / Marketing'},
+  {id:92,dt:'2026-05-07',name:'นฤเทพ กาละดี',comment:'ลุงได้ก๊อตครบ 3 ตัวแล้ว สนุกกันในเกมได้แล้ว',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:93,dt:'2026-05-07',name:'พีระพล ดีหมั่น',comment:'ไม่เคยเลยจริงๆ ที่ปิดแล้วคนชม มีแต่ปัญหา',cat:'Negative Feedback',sent:'Negative',prio:'Low',owner:'Community / Marketing'},
+  {id:94,dt:'2026-05-07',name:'Bew Anuwat',comment:'สอบถามแอด ทำไมสร้างตัวใหม่ตัวที่2แล้วเควสรองไม่ขึ้นอะครับ',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:95,dt:'2026-05-07',name:'Bew Anuwat',comment:'ไม่มีเลนครับลองสร้างตัวใหม่มาก็ไม่มี',cat:'Bug Report',sent:'Negative',prio:'High',owner:'Developer / QA'},
+  {id:96,dt:'2026-05-07',name:'Gunsam Ooqgx Wongwiwat',comment:'ทำไมมอนในดันถึงตีแรงขึ้นงง',cat:'Game Balance',sent:'Negative',prio:'High',owner:'Game Design'},
+  {id:97,dt:'2026-05-07',name:'Anon Duangphatra',comment:'ปิดไปเกือบ8ชม ไม่ขดเชย token ผมยัดทั้งบัพ fellow บัพ farm บัพกุญแจ',cat:'Customer Service',sent:'Negative',prio:'High',owner:'Community / Product'},
+  {id:98,dt:'2026-05-07',name:'Nitchanan Linlee',comment:'เปิดเซิฟแล้วขยายเวลากระดานยังดีหน่อย',cat:'Positive Feedback',sent:'Positive',prio:'-',owner:'Community'},
+  {id:99,dt:'2026-05-07',name:'Thawatchai Krutnaum',comment:'เมื่อไหร่จะแจ้งเรื่อง Kupole Fellow เข้าตู้ คนแมร้งจะเลิกหมดแล้ว',cat:'Gacha & Content',sent:'Negative',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:100,dt:'2026-05-08',name:'Punya Tumli',comment:'ฉายา ได้เตตัสอะไร',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:101,dt:'2026-05-07',name:'Yu Pricha Auchaiphumi',comment:'นึกว่าหอกจะมารอเล่นหอกยุ',cat:'Feature Request',sent:'Neutral',prio:'Low',owner:'Game Design / Product'},
+  {id:102,dt:'2026-05-07',name:'Tar Yuyen',comment:'หอกมาวันไหนครับ',cat:'Feature Request',sent:'Neutral',prio:'Low',owner:'Game Design / Product'},
+  {id:103,dt:'2026-05-07',name:'ตา ต้น',comment:'สรุปกาชาหน้าเว็บจะเขาในเกมไหมครับ',cat:'Gacha & Content',sent:'Neutral',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:104,dt:'2026-05-07',name:'Find Us Tutor',comment:'การันตีเรทดีกว่าในเกม แต่ในเกมนี่ไม่เคยเอาเข้านะ',cat:'Gacha & Content',sent:'Negative',prio:'Medium',owner:'Marketing / Game Design'},
+  {id:105,dt:'2026-05-14',name:'Siriwan Silakham',comment:'รางวัลปืนมาตอนไหนคะ ใบ้ๆหน่อยสิ',cat:'Customer Service',sent:'Neutral',prio:'Low',owner:'Community'},
+  {id:106,dt:'2026-05-07',name:'ศิ ปาง',comment:'ของรางวัลกิจกรรมเวล 100 ละคะทำไมได้แต่ 120',cat:'Missing Reward',sent:'Negative',prio:'High',owner:'Product / QA'},
+];
+
+let DATA=[...SD], upMode='r', csvR=null, csvH=[], rfoOn=false, dashDirty=false;
+let cCat=null, cSent=null;
+
+// ── BOOT ──────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  renderAll();
+  filt();
+  buildCatSel();
+  buildOwSel();
+  initDates();
+});
+
+function renderAll(){
+  const d=DATA, n=d.length;
+  const neg=d.filter(x=>x.sent==='Negative').length;
+  const pos=d.filter(x=>x.sent==='Positive').length;
+  const hi=d.filter(x=>x.prio==='High').length;
+  const dates=d.map(x=>x.dt).filter(Boolean).sort();
+  document.getElementById('ttl').textContent=n;
+  document.getElementById('dr').textContent=(dates[0]||'?')+' — '+(dates[dates.length-1]||'?');
+  // stat cards
+  document.getElementById('sg').innerHTML=`
+    <div class="sc blue"><div class="lb">Total</div><div class="vl">${n}</div>
+      <div class="sb">neg ${(neg/n*100).toFixed(0)}% &middot; pos ${(pos/n*100).toFixed(0)}% &middot; hi ${(hi/n*100).toFixed(0)}%</div></div>
+    <div class="sc red"><div class="lb">Negative</div><div class="vl">${neg}</div>
+      <div class="sb">${(neg/n*100).toFixed(0)}% ของทั้งหมด</div></div>
+    <div class="sc green"><div class="lb">Positive</div><div class="vl">${pos}</div>
+      <div class="sb">${(pos/n*100).toFixed(0)}% ของทั้งหมด</div></div>
+    <div class="sc yellow"><div class="lb">High Priority</div><div class="vl">${hi}</div>
+      <div class="sb">${(hi/n*100).toFixed(0)}% ของทั้งหมด</div></div>`;
+  buildCharts(d);
+  buildPrio(d);
+  buildTopIssues(d);
+  buildOwnerDist(d);
+  buildInsights(d);
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────────────
+const CC={'Missing Reward':'#ef4444','Bug Report':'#f97316','Login Issue':'#a855f7',
+  'Gacha & Content':'#06b6d4','Game Balance':'#f59e0b','Feature Request':'#6366f1',
+  'Positive Feedback':'#22c55e','Customer Service':'#64748b',
+  'Negative Feedback':'#dc2626','Spam/Irrelevant':'#4b5563'};
+function buildCharts(d){
+  const cats={};d.forEach(x=>{if(x.cat)cats[x.cat]=(cats[x.cat]||0)+1;});
+  const cl=Object.keys(cats).sort((a,b)=>cats[b]-cats[a]);
+  if(cCat)cCat.destroy();
+  cCat=new Chart(document.getElementById('ccat'),{
+    type:'doughnut',
+    data:{labels:cl,datasets:[{data:cl.map(k=>cats[k]),backgroundColor:cl.map(k=>CC[k]||'#8892a4'),borderColor:'#1a1d27',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#8892a4',font:{size:10},boxWidth:10,padding:5}}}}
+  });
+  const sm={Negative:0,Positive:0,Neutral:0};
+  d.forEach(x=>{if(sm[x.sent]!==undefined)sm[x.sent]++;});
+  if(cSent)cSent.destroy();
+  cSent=new Chart(document.getElementById('csent'),{
+    type:'bar',
+    data:{labels:['Negative','Positive','Neutral'],datasets:[{data:[sm.Negative,sm.Positive,sm.Neutral],backgroundColor:['#ef4444','#22c55e','#64748b'],borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#8892a4'},grid:{color:'#2e3354'}},y:{ticks:{color:'#8892a4'},grid:{color:'#2e3354'}}}}
+  });
+}
+
+// ── PRIORITY BARS ─────────────────────────────────────────────────────────────
+function buildPrio(d){
+  const pm={High:0,Medium:0,Low:0};
+  d.forEach(x=>{if(pm[x.prio]!==undefined)pm[x.prio]++;});
+  const total=d.length, mx=Math.max(pm.High,pm.Medium,pm.Low,1);
+  const rows=[{k:'High',c:'#ef4444'},{k:'Medium',c:'#f59e0b'},{k:'Low',c:'#22c55e'}];
+  document.getElementById('pbrows').innerHTML=rows.map(r=>{
+    const v=pm[r.k], pct=total>0?(v/total*100).toFixed(0):0, w=(v/mx*100).toFixed(0);
+    return `<div class="pb-row">
+      <span class="pb-lbl" style="color:${r.c}">${r.k}</span>
+      <div class="pb-track">
+        <div class="pb-fill" style="width:${w}%;background:${r.c}">
+          ${v>0?`<span>${v}</span>`:''}
+        </div>
+      </div>
+      <span class="pb-n" style="color:${r.c}">${v}</span>
+      <span class="pb-pct">${pct}%</span>
+    </div>`;
+  }).join('');
+}
+
+// ── TOP ISSUES ────────────────────────────────────────────────────────────────
+function buildTopIssues(d){
+  const ic={};
+  d.filter(x=>x.prio==='High').forEach(x=>{ic[x.cat]=(ic[x.cat]||0)+1;});
+  const sorted=Object.entries(ic).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  document.getElementById('tiList').innerHTML=sorted.map(([cat,cnt],i)=>{
+    const meta=IM[cat]||{ic:'📌',ds:'',ac:''};
+    const ow=OW[cat]||'Community';
+    const samples=d.filter(x=>x.cat===cat&&x.prio==='High'&&(x.comment||'').length>8)
+      .slice(0,2).map(x=>(x.comment||'').substring(0,70)+((x.comment||'').length>70?'…':''));
+    return `<div class="ti-card">
+      <div class="ti-left">
+        <div class="ti-rank ${RANKS[i]||'r6'}">${i+1}</div>
+        <div class="ti-cnt">${cnt}<br><span style="font-size:10px;font-weight:400;color:var(--mu)">entries</span></div>
+      </div>
+      <div class="ti-body">
+        <div class="ti-hrow">
+          <span class="ti-title">${meta.ic} ${cat}</span>
+          <span class="hi-pill">High Priority</span>
+          <span class="ow-pill">👤 ${ow}</span>
+        </div>
+        <div class="ti-desc">${meta.ds}</div>
+        ${samples.length?`<div class="ti-samples">${samples.map(s=>`<div class="ti-sample">${s}</div>`).join('')}</div>`:''}
+        <div class="ti-arow">
+          <span class="ti-atag">💡 Action</span>
+          <span class="ti-atxt">${meta.ac}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── OWNER DISTRIBUTION ────────────────────────────────────────────────────────
+function buildOwnerDist(d){
+  const om={};
+  d.forEach(x=>{const o=x.owner||(OW[x.cat]||'Community');om[o]=(om[o]||0)+1;});
+  const sorted=Object.entries(om).sort((a,b)=>b[1]-a[1]);
+  const mx=sorted[0]?.[1]||1, n=d.length;
+  document.getElementById('odGrid').innerHTML=sorted.map(([ow,cnt])=>{
+    const pct=(cnt/n*100).toFixed(0), w=(cnt/mx*100).toFixed(0);
+    const col=OW_COLOR[ow]||'#64748b';
+    return `<div class="od-row">
+      <div class="od-head">
+        <span class="od-name">${ow}</span>
+        <span class="od-val" style="color:${col}">${cnt}<span class="od-pct">(${pct}%)</span></span>
+      </div>
+      <div class="od-bar"><div class="od-fill" style="width:${w}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── INSIGHTS ──────────────────────────────────────────────────────────────────
+function computeInsightsData(d){
+  const n=d.length, neg=d.filter(x=>x.sent==='Negative').length;
+  const np=Math.round(neg/n*100);
+  const chu=d.filter(x=>(x.comment||'').match(/เลิก|ไปเซิฟ|เลิกเล่น|ไม่เล่น/)).length;
+  const hi=d.filter(x=>x.prio==='High').length;
+
+  const catMap={},hiMap={},medMap={},loMap={};
+  d.forEach(x=>{
+    if(x.cat) catMap[x.cat]=(catMap[x.cat]||0)+1;
+    if(x.prio==='High'&&x.cat) hiMap[x.cat]=(hiMap[x.cat]||0)+1;
+    if(x.prio==='Medium'&&x.cat) medMap[x.cat]=(medMap[x.cat]||0)+1;
+    if(x.prio==='Low'&&x.cat) loMap[x.cat]=(loMap[x.cat]||0)+1;
+  });
+  const topHi=Object.entries(hiMap).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const topMed=Object.entries(medMap).sort((a,b)=>b[1]-a[1]).slice(0,2);
+  const topLo=Object.entries(loMap).sort((a,b)=>b[1]-a[1]).slice(0,1);
+  const topCats=Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
+
+  // ── RISK ──────────────────────────────────────────────────────────────────
+  const topHiCat=topHi[0]?.[0]||'—';
+  const topHiCnt=topHi[0]?.[1]||0;
+  const negRate=np>60?'⚠️ Critical':np>40?'🟡 Medium':'🟢 ปกติ';
+  const risk=[
+    {ico:'📉',title:'Negative Sentiment Rate',pct:np,col:np>60?'#ef4444':np>40?'#f59e0b':'#22c55e',
+      note:`${np}% — ${negRate}`,lvl:np>60?'🔴 Critical':np>40?'🟡 Medium':'🟢 Low',val:np+'%',sub:`${neg} จาก ${n} entries`},
+    {ico:'🔥',title:`Top Issue: ${topHiCat}`,pct:Math.min(100,topHiCnt/n*300),col:'#ef4444',
+      note:`${topHiCnt} High-priority entries — ปัญหาหนักสุดในชุดข้อมูลนี้`,lvl:'🔴 High',val:topHiCnt,sub:'กระทบ player experience โดยตรง'},
+    {ico:'🚪',title:'Churn Signals',pct:Math.min(100,chu*15),col:'#a855f7',
+      note:`${chu} รายการกล่าวถึงการเลิกเล่น / ย้ายเซิฟ`,lvl:chu>=5?'🔴 High':chu>=2?'🟡 Medium':'🟢 Low',val:chu,sub:'กล่าวถึงการเลิกเล่น / ย้ายเซิฟ'},
+    {ico:'🔥',title:'High Priority Backlog',pct:Math.min(100,hi/n*150),col:'#ef4444',
+      note:`${hi} รายการรอแก้ไขเร่งด่วน (${(hi/n*100).toFixed(0)}% ของทั้งหมด)`,lvl:'🔴 High',val:hi,sub:'รายการที่รอแก้ไขเร่งด่วน'},
+  ];
+
+  // ── PATTERNS ──────────────────────────────────────────────────────────────
+  const patterns=[];
+  const dateMap={};
+  d.forEach(x=>{if(x.dt)dateMap[x.dt]=(dateMap[x.dt]||0)+1;});
+  const peakDates=Object.entries(dateMap).filter(([,v])=>v>=4).sort((a,b)=>b[1]-a[1]);
+  if(peakDates.length>0){
+    const dLabels=peakDates.slice(0,2).map(([dt,v])=>`${dt} (${v} รายการ)`).join(' / ');
+    patterns.push({t:`📦 Wave Complaint — ${peakDates[0][1]} รายการในวันเดียว`,s:`Peak: ${dLabels} — Complaints กระจุกตัว อาจเกิดจากเหตุการณ์เดียวกัน`});
+  }
+  const devRx=/huawei|ipad|ios|app store|android/i;
+  const devHits=d.filter(x=>devRx.test(x.comment||''));
+  if(devHits.length>=2){
+    const devSet=[...new Set(devHits.flatMap(x=>(x.comment||'').match(devRx)||[]).map(s=>s.charAt(0).toUpperCase()+s.slice(1).toLowerCase()))];
+    patterns.push({t:`📱 Device Compatibility — ${devHits.length} รายการ`,s:`${devSet.join(', ')} — ปัญหาเฉพาะอุปกรณ์ / platform`});
+  }
+  if(chu>=2) patterns.push({t:`🚪 Churn Signal — ${chu} รายการ`,s:`ผู้เล่นแสดงสัญญาณเลิกเล่น / ย้ายเซิฟ — ต้องเร่ง resolve`});
+  const catIcons={'Missing Reward':'🎁','Bug Report':'🐛','Login Issue':'🔒','Gacha & Content':'🎰','Game Balance':'⚖️','Feature Request':'💡','Customer Service':'💬','Negative Feedback':'😤'};
+  topCats.slice(0,4).forEach(([cat,cnt])=>{
+    if(patterns.length>=5)return;
+    const ico=catIcons[cat]||'📌';
+    const pct=(cnt/n*100).toFixed(0);
+    if(!patterns.find(p=>p.t.includes(cat)))
+      patterns.push({t:`${ico} ${cat} — ${cnt} รายการ (${pct}%)`,s:(IM[cat]||{ds:'feedback หลักในชุดข้อมูลนี้'}).ds});
+  });
+
+  // ── ACTIONS ───────────────────────────────────────────────────────────────
+  const actions=[];
+  topHi.forEach(([cat])=>{
+    const m=IM[cat]||{ac:'ดำเนินการแก้ไขโดยเร่งด่วน',ds:''};
+    actions.push({lv:'h',plbl:'High',lbl:'เร่งด่วน',cat,ac:m.ac,ow:OW[cat]||'Team',dtl:m.ds});
+  });
+  topMed.forEach(([cat])=>{
+    const m=IM[cat]||{ac:'วางแผนแก้ไขใน sprint ถัดไป',ds:''};
+    actions.push({lv:'m',plbl:'Med',lbl:'ปานกลาง',cat,ac:m.ac,ow:OW[cat]||'Team',dtl:m.ds});
+  });
+  topLo.forEach(([cat])=>{
+    const m=IM[cat]||{ac:'รับทราบและวางแผนระยะยาว',ds:''};
+    actions.push({lv:'l',plbl:'Low',lbl:'ต่ำ',cat,ac:m.ac,ow:OW[cat]||'Team',dtl:m.ds});
+  });
+
+  return {n,neg,np,hi,chu,topHi,topMed,topLo,topCats,risk,patterns,actions};
+}
+function buildInsights(d){
+  const ins=computeInsightsData(d);
+
+  document.getElementById('risk').innerHTML=ins.risk.map(r=>`
+    <div class="ii"><div class="ii-b"><div class="ii-t">${r.ico} ${r.title}</div>
+      <div class="rb"><div class="rf" style="width:${r.pct}%;background:${r.col}"></div></div>
+      <div class="ii-s">${r.note}</div></div></div>`).join('');
+
+  document.getElementById('patt').innerHTML=ins.patterns.slice(0,5).map(p=>`
+    <div class="ii"><div class="ii-b">
+      <div class="ii-t">${p.t}</div>
+      <div class="ii-s">${p.s}</div>
+    </div></div>`).join('') || '<div class="ii"><div class="ii-b"><div class="ii-s" style="color:var(--mu)">ไม่พบ pattern ที่ชัดเจน</div></div></div>';
+
+  document.getElementById('acts').innerHTML=ins.actions.map(a=>`
+    <div class="ar"><div class="dt ${a.lv}"></div>
+      <div class="ii-b"><div class="ii-t" style="font-weight:600">[${a.lbl}] ${a.cat}<span class="ot">${a.ow}</span></div>
+        <div class="ii-s">${a.ac}</div>
+      </div>
+    </div>`).join('') || '<div class="ar"><div class="ii-b"><div class="ii-s" style="color:var(--mu)">ไม่มีข้อมูลเพียงพอ</div></div></div>';
+}
+
+// ── TABLE ─────────────────────────────────────────────────────────────────────
+function showTab(t,btn){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+t).classList.add('on');
+  btn.classList.add('on');
+  if(t==='dash'&&dashDirty){renderAll();filt();buildCatSel();buildOwSel();initDates();dashDirty=false;}
+}
+function buildCatSel(){
+  const s=document.getElementById('fc');
+  while(s.options.length>1)s.remove(1);
+  [...new Set(DATA.map(x=>x.cat))].sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;s.appendChild(o);});
+}
+function buildOwSel(){
+  const s=document.getElementById('fo');
+  while(s.options.length>1)s.remove(1);
+  [...new Set(DATA.map(x=>x.owner).filter(Boolean))].sort().forEach(o=>{const el=document.createElement('option');el.value=o;el.textContent=o;s.appendChild(el);});
+}
+function initDates(){
+  const dates=DATA.map(x=>x.dt).filter(Boolean).sort();
+  if(!dates.length)return;
+  ['df','dt'].forEach(id=>{const el=document.getElementById(id);el.min=dates[0];el.max=dates[dates.length-1];});
+}
+function togRFO(){rfoOn=!rfoOn;document.getElementById('rfoBtn').classList.toggle('on',rfoOn);filt();}
+function clrDt(){document.getElementById('df').value='';document.getElementById('dt').value='';filt();}
+
+const CATPFX={'Mi':'cMi','Bu':'cBu','Lo':'cLo','Ga':'cGa','Ba':'cBa','Fe':'cFe','Po':'cPo','Cu':'cCu','Ne':'cNe','Sp':'cSp'};
+function catCls(cat){const k=(cat||'').replace(/[^a-zA-Z]/g,'').substring(0,2);return CATPFX[k]||'cCu';}
+
+function filt(){
+  const q=document.getElementById('sq').value.toLowerCase();
+  const fc=document.getElementById('fc').value, fs=document.getElementById('fs').value;
+  const fp=document.getElementById('fp').value, fo=document.getElementById('fo').value;
+  const df=document.getElementById('df').value, dt=document.getElementById('dt').value;
+  const rows=DATA.filter(x=>{
+    if(rfoOn&&isNoise(x))return false;
+    if(df&&x.dt<df)return false;
+    if(dt&&x.dt>dt)return false;
+    if(q&&!((x.comment||'').toLowerCase().includes(q)||(x.name||'').toLowerCase().includes(q)))return false;
+    if(fc&&x.cat!==fc)return false;
+    if(fs&&x.sent!==fs)return false;
+    if(fp&&x.prio!==fp)return false;
+    if(fo&&x.owner!==fo)return false;
+    return true;
+  });
+  document.getElementById('rc').textContent=rows.length+' รายการ';
+  document.getElementById('tb').innerHTML=rows.length===0
+    ?'<tr><td colspan="8"><div class="es">🔍 ไม่พบผลลัพธ์</div></td></tr>'
+    :rows.map(x=>`<tr>
+      <td style="color:var(--mu);font-size:11px">${x.id}</td>
+      <td class="td">${x.dt||'—'}</td>
+      <td class="tn" title="${x.name||''}">${x.name||'—'}</td>
+      <td class="tc">${x.comment||'<em style="color:var(--mu)">—</em>'}</td>
+      <td><span class="cb ${catCls(x.cat)}">${x.cat}</span></td>
+      <td><span class="pl ${x.sent==='Negative'?'pn':x.sent==='Positive'?'pp':'pu2'}">${x.sent}</span></td>
+      <td><span class="pl ${x.prio==='High'?'ph2':x.prio==='Medium'?'pm':x.prio==='Low'?'plo':'pna'}">${x.prio}</span></td>
+      <td><span class="owp">${x.owner||'—'}</span></td>
+    </tr>`).join('');
+}
+
+
+// ── REPORT EXPORT ─────────────────────────────────────────────────────────────
+function dlReport(){
+  const d=DATA, n=d.length;
+  const neg=d.filter(x=>x.sent==='Negative').length;
+  const pos=d.filter(x=>x.sent==='Positive').length;
+  const hi=d.filter(x=>x.prio==='High').length;
+  const dates=d.map(x=>x.dt).filter(Boolean).sort();
+  const nowStr=new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
+  const fileDate=new Date().toISOString().split('T')[0];
+
+  // ── Capture chart images ──────────────────────────────────────────────────
+  const catImg  = document.getElementById('ccat')?.toDataURL('image/png')||'';
+  const sentImg = document.getElementById('csent')?.toDataURL('image/png')||'';
+
+  // ── Aggregate data ────────────────────────────────────────────────────────
+  const cats={};
+  d.forEach(x=>{if(x.cat) cats[x.cat]=(cats[x.cat]||0)+1;});
+  const catList=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  const catMax=catList[0]?.[1]||1;
+
+  const pm={High:0,Medium:0,Low:0};
+  d.forEach(x=>{if(pm[x.prio]!==undefined) pm[x.prio]++;});
+  const pmMax=Math.max(...Object.values(pm),1);
+  const PCOL={High:'#ef4444',Medium:'#f59e0b',Low:'#22c55e'};
+
+  const om={};
+  d.forEach(x=>{const o=x.owner||(OW[x.cat]||'Community');om[o]=(om[o]||0)+1;});
+  const owList=Object.entries(om).sort((a,b)=>b[1]-a[1]);
+  const owMax=owList[0]?.[1]||1;
+
+  const ic={};
+  d.filter(x=>x.prio==='High').forEach(x=>{ic[x.cat]=(ic[x.cat]||0)+1;});
+  const topIss=Object.entries(ic).sort((a,b)=>b[1]-a[1]).slice(0,6);
+
+  const RC=['#ef4444','#ef4444','#f97316','#f97316','#f59e0b','#f59e0b'];
+
+  // ── HTML builders ─────────────────────────────────────────────────────────
+  const catTableRows = catList.map(([c,v])=>`
+    <tr><td>${c}</td>
+    <td style="text-align:center;font-weight:700">${v}</td>
+    <td style="text-align:center">${(v/n*100).toFixed(0)}%</td>
+    <td style="padding:4px 10px;width:140px">
+      <div style="height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden">
+        <div style="height:100%;width:${(v/catMax*100).toFixed(0)}%;background:#5b6af0;border-radius:5px"></div>
+      </div></td></tr>`).join('');
+
+  const prioRows = Object.entries(pm).map(([p,v])=>`
+    <tr><td style="font-weight:700;color:${PCOL[p]||'#64748b'}">${p}</td>
+    <td style="text-align:center;font-weight:700">${v}</td>
+    <td style="text-align:center">${(v/n*100).toFixed(0)}%</td>
+    <td style="padding:4px 10px;width:140px">
+      <div style="height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden">
+        <div style="height:100%;width:${(v/pmMax*100).toFixed(0)}%;background:${PCOL[p]};border-radius:5px"></div>
+      </div></td></tr>`).join('');
+
+  const owRows = owList.map(([ow,v])=>`
+    <tr><td style="font-weight:500">${ow}</td>
+    <td style="text-align:center;font-weight:700;color:${OW_COLOR[ow]||'#64748b'}">${v}</td>
+    <td style="text-align:center">${(v/n*100).toFixed(0)}%</td>
+    <td style="padding:4px 10px;width:140px">
+      <div style="height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden">
+        <div style="height:100%;width:${(v/owMax*100).toFixed(0)}%;background:${OW_COLOR[ow]||'#64748b'};border-radius:5px"></div>
+      </div></td></tr>`).join('');
+
+  const issueCards = topIss.map(([cat,cnt],i)=>{
+    const meta=IM[cat]||{ic:'📌',ds:'',ac:''};
+    const ow=OW[cat]||'Community';
+    const samples=d.filter(x=>x.cat===cat&&x.prio==='High'&&(x.comment||'').length>8)
+      .slice(0,2).map(x=>`<div style="font-size:12px;color:#64748b;padding:2px 0">💬 ${(x.comment||'').substring(0,85)}${(x.comment||'').length>85?'…':''}</div>`).join('');
+    return `
+    <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px 20px;margin-bottom:10px;display:flex;gap:16px;break-inside:avoid;page-break-inside:avoid">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;width:48px">
+        <div style="width:36px;height:36px;border-radius:10px;background:${RC[i]};color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800">${i+1}</div>
+        <div style="background:#f1f5f9;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;text-align:center;line-height:1.3">${cnt}<br><span style="font-size:10px;font-weight:400;color:#64748b">entries</span></div>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <span style="font-weight:700;font-size:15px">${meta.ic} ${cat}</span>
+          <span style="background:#fef2f2;color:#dc2626;border-radius:5px;padding:2px 8px;font-size:11px;font-weight:600">High Priority</span>
+          <span style="background:#eff6ff;color:#3b82f6;border-radius:5px;padding:2px 8px;font-size:11px">👤 ${ow}</span>
+        </div>
+        <div style="font-size:12px;color:#475569;margin-bottom:8px">${meta.ds}</div>
+        ${samples?`<div style="background:#f8fafc;border-left:3px solid #e2e8f0;border-radius:0 8px 8px 0;padding:8px 12px;margin-bottom:8px">${samples}</div>`:''}
+        <div style="font-size:12px;color:#1e293b">
+          <span style="background:#fffbeb;color:#b45309;border-radius:4px;padding:1px 7px;font-size:11px;margin-right:6px">💡 Action</span>${meta.ac}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // ── Risk data ─────────────────────────────────────────────────────────────
+  const ins=computeInsightsData(d);
+  const riskBar=(pct,col)=>`<div style="height:8px;background:#f1f5f9;border-radius:4px;overflow:hidden;margin-top:5px"><div style="height:100%;width:${Math.min(100,Math.round(pct))}%;background:${col};border-radius:4px"></div></div>`;
+  const riskHtml=ins.risk.map(r=>`
+    <div class="risk-item">
+      <div style="font-weight:500;font-size:12px">${r.ico} ${r.title}</div>
+      ${riskBar(r.pct,r.col)}
+      <div style="font-size:11px;color:#64748b;margin-top:3px">${r.note}</div>
+    </div>`).join('');
+  const actsHtml=ins.actions.map(a=>`
+    <div class="ri-row"><div class="rdot ${a.lv}"></div><div><strong>[${a.lbl}] ${a.cat}</strong> <span style="font-size:10px;background:#eff6ff;color:#3b82f6;border-radius:4px;padding:1px 6px;margin-left:4px">${a.ow}</span><br><span style="color:#64748b;font-size:11px">${a.ac}</span></div></div>`).join('') || '<div class="ri-row"><div style="color:#64748b;font-size:11px">ไม่มีข้อมูลเพียงพอ</div></div>';
+
+  // ── Full HTML ─────────────────────────────────────────────────────────────
+  const html=`<!DOCTYPE html>
+<html lang="th"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOSM Feedback Report — ${fileDate}</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',sans-serif;background:#fff;color:#1e293b;font-size:13px;line-height:1.6;}
+.wrap{max-width:920px;margin:0 auto;padding:36px 32px;}
+.cover{background:linear-gradient(135deg,#0f1117 0%,#1a1d27 60%,#2d1b69 100%);
+  color:#fff;padding:36px 40px;border-radius:16px;margin-bottom:28px;}
+.cover-title{font-size:22px;font-weight:800;letter-spacing:-.3px;margin-bottom:3px;}
+.cover-sub{font-size:13px;color:#8892a4;margin-bottom:22px;}
+.cover-metas{display:flex;gap:28px;flex-wrap:wrap;}
+.cm .ck{font-size:10px;color:#8892a4;text-transform:uppercase;letter-spacing:.5px;}
+.cm .cv{font-size:13px;font-weight:600;margin-top:2px;}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.sc{border:1px solid #e2e8f0;border-radius:12px;padding:15px 18px;}
+.sc .lb{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#64748b;margin-bottom:6px;}
+.sc .vl{font-size:26px;font-weight:800;line-height:1;}
+.sc .sb{font-size:11px;color:#64748b;margin-top:4px;}
+.blue .vl{color:#5b6af0;}.red .vl{color:#ef4444;}.green .vl{color:#22c55e;}.yellow .vl{color:#f59e0b;}
+.sec{margin-bottom:26px;}
+.sec-h{font-size:13px;font-weight:700;margin-bottom:12px;padding-bottom:8px;
+  border-bottom:2px solid #f1f5f9;display:flex;align-items:center;gap:8px;}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;}
+.cb{border:1px solid #e2e8f0;border-radius:12px;padding:14px;}
+.cb h4{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;}
+.cb img{width:100%;height:auto;border-radius:6px;}
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.data-card{border:1px solid #e2e8f0;border-radius:12px;padding:14px;}
+.data-card h4{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;}
+table{width:100%;border-collapse:collapse;}
+th{background:#f8fafc;padding:7px 10px;text-align:left;font-size:10px;color:#64748b;
+  text-transform:uppercase;border-bottom:1px solid #e2e8f0;}
+td{padding:6px 10px;border-bottom:1px solid #f8fafc;font-size:12px;}
+tr:last-child td{border-bottom:none;}
+.ri-row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f8fafc;align-items:flex-start;}
+.ri-row:last-child{border-bottom:none;}
+.rdot{width:9px;height:9px;border-radius:50%;margin-top:3px;flex-shrink:0;}
+.rdot.h{background:#ef4444;}.rdot.m{background:#f59e0b;}.rdot.l{background:#22c55e;}
+.risk-card{border:1px solid #e2e8f0;border-radius:12px;padding:14px;}
+.risk-item{padding:8px 0;border-bottom:1px solid #f8fafc;}
+.risk-item:last-child{border-bottom:none;}
+.pbtn{position:fixed;bottom:20px;right:20px;background:#5b6af0;color:#fff;border:none;
+  border-radius:10px;padding:11px 22px;font-size:13px;font-weight:600;cursor:pointer;
+  box-shadow:0 4px 20px rgba(91,106,240,.4);display:flex;align-items:center;gap:8px;}
+.pbtn:hover{background:#4a59e0;}
+footer{margin-top:36px;padding-top:14px;border-top:1px solid #e2e8f0;
+  text-align:center;font-size:11px;color:#94a3b8;}
+@media print{
+  .pbtn{display:none;}
+  .cover{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .blue .vl,.red .vl,.green .vl,.yellow .vl,.rdot.h,.rdot.m,.rdot.l{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  @page{margin:12mm;}
+}
+</style></head>
+<body><div class="wrap">
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-title">📊 Player Feedback Analysis Report</div>
+  <div class="cover-sub">Tree of Savior M Extreme — Patch Update</div>
+  <div class="cover-metas">
+    <div class="cm"><div class="ck">Period</div><div class="cv">${dates[0]||'?'} — ${dates[dates.length-1]||'?'}</div></div>
+    <div class="cm"><div class="ck">Total Entries</div><div class="cv">${n} comments</div></div>
+    <div class="cm"><div class="ck">Generated</div><div class="cv">${nowStr}</div></div>
+    <div class="cm"><div class="ck">System</div><div class="cv">TOSM Feedback Analyzer</div></div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="sc blue"><div class="lb">Total</div><div class="vl">${n}</div><div class="sb">neg ${(neg/n*100).toFixed(0)}% &middot; pos ${(pos/n*100).toFixed(0)}%</div></div>
+  <div class="sc red"><div class="lb">Negative</div><div class="vl">${neg}</div><div class="sb">${(neg/n*100).toFixed(0)}% ของทั้งหมด</div></div>
+  <div class="sc green"><div class="lb">Positive</div><div class="vl">${pos}</div><div class="sb">${(pos/n*100).toFixed(0)}% ของทั้งหมด</div></div>
+  <div class="sc yellow"><div class="lb">High Priority</div><div class="vl">${hi}</div><div class="sb">${(hi/n*100).toFixed(0)}% ของทั้งหมด</div></div>
+</div>
+
+<!-- CHARTS + DATA TABLES -->
+<div class="sec">
+  <div class="sec-h">📈 Distribution</div>
+  <div class="chart-row">
+    <div class="cb"><h4>Category Breakdown</h4>${catImg?`<img src="${catImg}" alt="category chart">`:'<p style="color:#94a3b8;text-align:center;padding:30px">No chart data</p>'}</div>
+    <div class="cb"><h4>Sentiment Distribution</h4>${sentImg?`<img src="${sentImg}" alt="sentiment chart">`:'<p style="color:#94a3b8;text-align:center;padding:30px">No chart data</p>'}</div>
+  </div>
+  <div class="data-grid">
+    <div class="data-card"><h4>Category Count</h4>
+      <table><thead><tr><th>Category</th><th>Count</th><th>%</th><th>Bar</th></tr></thead>
+      <tbody>${catTableRows}</tbody></table></div>
+    <div>
+      <div class="data-card" style="margin-bottom:14px"><h4>Priority Level</h4>
+        <table><thead><tr><th>Priority</th><th>Count</th><th>%</th><th>Bar</th></tr></thead>
+        <tbody>${prioRows}</tbody></table></div>
+      <div class="data-card"><h4>Suggested Owner Distribution</h4>
+        <table><thead><tr><th>Owner</th><th>Count</th><th>%</th><th>Bar</th></tr></thead>
+        <tbody>${owRows}</tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOP ISSUES -->
+<div class="sec">
+  <div class="sec-h">🔥 Top Issues (High Priority)</div>
+  ${issueCards}
+</div>
+
+<!-- RISK + ACTIONS -->
+<div class="data-grid" style="margin-bottom:24px">
+  <div class="risk-card">
+    <div class="sec-h" style="font-size:13px;margin-bottom:10px">⚠️ Risk Assessment</div>
+    ${riskHtml}
+  </div>
+  <div class="data-card">
+    <div class="sec-h" style="font-size:13px;margin-bottom:10px">💡 Recommended Actions</div>
+    ${actsHtml}
+  </div>
+</div>
+
+<footer>TOSM Feedback Analysis System &nbsp;·&nbsp; Generated ${nowStr} &nbsp;·&nbsp; ${n} entries analyzed</footer>
+</div>
+
+<button class="pbtn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+</body></html>`;
+
+  // Download
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`TOSM_Report_${fileDate}.html`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+// ── EXCEL EXPORT ──────────────────────────────────────────────────────────────
+function dlXlsx(){
+  const d=DATA, n=d.length, now=new Date().toISOString().split('T')[0];
+  const wb=XLSX.utils.book_new();
+  // ── helpers ────────────────────────────────────────────────────────────────
+  const CAT_C={'Missing Reward':'EF4444','Bug Report':'F97316','Login Issue':'A855F7',
+    'Gacha & Content':'06B6D4','Game Balance':'F59E0B','Feature Request':'6366F1',
+    'Positive Feedback':'22C55E','Customer Service':'64748B','Negative Feedback':'DC2626'};
+  const brd=(c='E2E8F0')=>({top:{style:'thin',color:{rgb:c}},bottom:{style:'thin',color:{rgb:c}},left:{style:'thin',color:{rgb:c}},right:{style:'thin',color:{rgb:c}}});
+  const C=(v,{bg=null,fg='1E293B',bold=false,sz=10,hz='left',vt='center',wrap=false,bd=null,it=false}={})=>{
+    const t=typeof v==='number'?'n':'s';
+    const s={font:{color:{rgb:fg},bold,sz,italic:it},alignment:{horizontal:hz,vertical:vt,wrapText:wrap}};
+    if(bg)s.fill={patternType:'solid',fgColor:{rgb:bg}};
+    if(bd)s.border=bd;
+    return{v,t,s};
+  };
+  const bar=(val,mx,len=20)=>'█'.repeat(Math.round(val/mx*len))+'░'.repeat(len-Math.round(val/mx*len));
+  const merge=(ws,merges)=>{ws['!merges']=(ws['!merges']||[]).concat(merges);};
+  const addRow=(rows,cells)=>rows.push(cells);
+  const blank4=(bg='F8FAFC')=>[C('',{bg}),C('',{bg}),C('',{bg}),C('',{bg})];
+
+  // ── compute stats ──────────────────────────────────────────────────────────
+  const neg=d.filter(x=>x.sent==='Negative').length;
+  const pos=d.filter(x=>x.sent==='Positive').length;
+  const neu=d.filter(x=>x.sent==='Neutral').length;
+  const hi=d.filter(x=>x.prio==='High').length;
+  const med=d.filter(x=>x.prio==='Medium').length;
+  const lo=d.filter(x=>x.prio==='Low').length;
+  const catMap={},owMap={};
+  d.forEach(x=>{if(x.cat)catMap[x.cat]=(catMap[x.cat]||0)+1;const ow=x.owner||'Community';owMap[ow]=(owMap[ow]||0)+1;});
+  const catS=Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
+  const owS=Object.entries(owMap).sort((a,b)=>b[1]-a[1]);
+  const maxCat=catS[0]?.[1]||1, maxOw=owS[0]?.[1]||1, maxSent=Math.max(neg,pos,neu), maxPrio=Math.max(hi,med,lo);
+  const hiIc={};d.filter(x=>x.prio==='High').forEach(x=>{hiIc[x.cat]=(hiIc[x.cat]||0)+1;});
+  const topI=Object.entries(hiIc).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const dates=d.map(x=>x.dt).filter(Boolean).sort();
+
+  // ════════════════════════════════════════════════════════════════════════════
+  //  TAB 1 — DASHBOARD
+  // ════════════════════════════════════════════════════════════════════════════
+  const R1=[]; const M1=[];
+  const sec1=(title,r)=>{r.push([C(title,{bg:'5B6AF0',fg:'FFFFFF',bold:true,sz:12,bd:brd('4A59E0')}),C('',{bg:'5B6AF0'}),C('',{bg:'5B6AF0'}),C('',{bg:'5B6AF0'})]);M1.push({s:{r:R1.length-1,c:0},e:{r:R1.length-1,c:3}});};
+  const th4=(a,b,c,dd)=>[C(a,{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C(b,{bg:'22263A',fg:'8892A4',bold:true,sz:9,hz:'center',bd:brd()}),C(c,{bg:'22263A',fg:'8892A4',bold:true,sz:9,hz:'center',bd:brd()}),C(dd,{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()})];
+
+  // Title
+  R1.push([C('🎮  TOSM Player Feedback Dashboard',{bg:'0F1117',fg:'A5B4FC',bold:true,sz:18,hz:'center'}),C('',{bg:'0F1117'}),C('',{bg:'0F1117'}),C('',{bg:'0F1117'})]);M1.push({s:{r:0,c:0},e:{r:0,c:3}});
+  R1.push([C(`Generated: ${now}   |   Dataset: ${dates[0]||'—'} → ${dates[dates.length-1]||'—'}   |   Total: ${n} entries`,{bg:'1A1D27',fg:'8892A4',sz:9,hz:'center'}),C('',{bg:'1A1D27'}),C('',{bg:'1A1D27'}),C('',{bg:'1A1D27'})]);M1.push({s:{r:1,c:0},e:{r:1,c:3}});
+  R1.push(blank4('0F1117'));M1.push({s:{r:2,c:0},e:{r:2,c:3}});
+
+  // KPI row
+  R1.push([C('TOTAL',{bg:'1A1D27',fg:'8892A4',bold:true,sz:9,hz:'center',bd:brd('2e3354')}),C('NEGATIVE',{bg:'1A1D27',fg:'8892A4',bold:true,sz:9,hz:'center',bd:brd('2e3354')}),C('POSITIVE',{bg:'1A1D27',fg:'8892A4',bold:true,sz:9,hz:'center',bd:brd('2e3354')}),C('HIGH PRIORITY',{bg:'1A1D27',fg:'8892A4',bold:true,sz:9,hz:'center',bd:brd('2e3354')})]);
+  R1.push([C(n,{bg:'1A1D27',fg:'5B6AF0',bold:true,sz:28,hz:'center',bd:brd('2e3354')}),C(neg,{bg:'1A1D27',fg:'EF4444',bold:true,sz:28,hz:'center',bd:brd('2e3354')}),C(pos,{bg:'1A1D27',fg:'22C55E',bold:true,sz:28,hz:'center',bd:brd('2e3354')}),C(hi,{bg:'1A1D27',fg:'F59E0B',bold:true,sz:28,hz:'center',bd:brd('2e3354')})]);
+  R1.push([C(`neg ${(neg/n*100).toFixed(0)}% · pos ${(pos/n*100).toFixed(0)}%`,{bg:'1A1D27',fg:'8892A4',sz:9,hz:'center',bd:brd('2e3354')}),C(`${(neg/n*100).toFixed(0)}% of total`,{bg:'1A1D27',fg:'8892A4',sz:9,hz:'center',bd:brd('2e3354')}),C(`${(pos/n*100).toFixed(0)}% of total`,{bg:'1A1D27',fg:'8892A4',sz:9,hz:'center',bd:brd('2e3354')}),C(`${(hi/n*100).toFixed(0)}% of total`,{bg:'1A1D27',fg:'8892A4',sz:9,hz:'center',bd:brd('2e3354')})]);
+  R1.push(blank4());
+
+  // Category
+  sec1('📂  CATEGORY BREAKDOWN',R1);
+  R1.push(th4('Category','Count','%','Distribution (max = '+maxCat+')'));
+  catS.forEach(([cat,cnt],i)=>{
+    const bg=i%2===0?'F8FAFC':'FFFFFF'; const cc=CAT_C[cat]||'64748B';
+    R1.push([C(cat,{bg,fg:cc,bold:true,sz:10,bd:brd()}),C(cnt,{bg,fg:'1E293B',bold:true,hz:'center',bd:brd()}),C((cnt/n*100).toFixed(1)+'%',{bg,fg:'64748B',hz:'center',sz:9,bd:brd()}),C(bar(cnt,maxCat,24),{bg,fg:cc,sz:9,bd:brd()})]);
+  });
+  R1.push(blank4());
+
+  // Sentiment
+  sec1('😊  SENTIMENT DISTRIBUTION',R1);
+  R1.push(th4('Sentiment','Count','%','Distribution'));
+  [['Negative',neg,'EF4444'],['Positive',pos,'22C55E'],['Neutral',neu,'64748B']].forEach(([lbl,cnt,cc],i)=>{
+    const bg=i%2===0?'F8FAFC':'FFFFFF';
+    R1.push([C(lbl,{bg,fg:cc,bold:true,sz:11,bd:brd()}),C(cnt,{bg,fg:'1E293B',bold:true,hz:'center',sz:12,bd:brd()}),C((cnt/n*100).toFixed(0)+'%',{bg,fg:'64748B',hz:'center',bd:brd()}),C(bar(cnt,maxSent,24),{bg,fg:cc,sz:9,bd:brd()})]);
+  });
+  R1.push(blank4());
+
+  // Priority
+  sec1('🔥  PRIORITY LEVEL',R1);
+  R1.push(th4('Priority','Count','%','Distribution'));
+  [['High',hi,'EF4444'],['Medium',med,'F59E0B'],['Low',lo,'22C55E']].forEach(([lbl,cnt,cc],i)=>{
+    const bg=i%2===0?'F8FAFC':'FFFFFF'; const tot=hi+med+lo||1;
+    R1.push([C(lbl,{bg,fg:cc,bold:true,sz:11,bd:brd()}),C(cnt,{bg,fg:'1E293B',bold:true,hz:'center',sz:12,bd:brd()}),C((cnt/tot*100).toFixed(0)+'%',{bg,fg:'64748B',hz:'center',bd:brd()}),C(bar(cnt,maxPrio,24),{bg,fg:cc,sz:9,bd:brd()})]);
+  });
+  R1.push(blank4());
+
+  // Owner Dist
+  sec1('👥  SUGGESTED OWNER DISTRIBUTION',R1);
+  R1.push(th4('Owner','Count','%','Distribution'));
+  owS.forEach(([ow,cnt],i)=>{
+    const bg=i%2===0?'F8FAFC':'FFFFFF';
+    R1.push([C(ow,{bg,fg:'5B6AF0',sz:10,bd:brd()}),C(cnt,{bg,fg:'1E293B',bold:true,hz:'center',bd:brd()}),C((cnt/n*100).toFixed(0)+'%',{bg,fg:'64748B',hz:'center',bd:brd()}),C(bar(cnt,maxOw,24),{bg,fg:'5B6AF0',sz:9,bd:brd()})]);
+  });
+
+  const ws1=XLSX.utils.aoa_to_sheet(R1);
+  ws1['!cols']=[{wch:28},{wch:10},{wch:10},{wch:28}];
+  ws1['!rows']=[{hpt:28},{hpt:16},{hpt:8},{hpt:16},{hpt:40},{hpt:16},...Array(200).fill({hpt:20})];
+  ws1['!merges']=M1;
+  XLSX.utils.book_append_sheet(wb,ws1,'📊 Dashboard');
+
+  // ════════════════════════════════════════════════════════════════════════════
+  //  TAB 2 — CLASSIFIED DATA
+  // ════════════════════════════════════════════════════════════════════════════
+  const HDR=['#','Date','Name','Comment','Category','Sentiment','Priority','Suggested Owner'];
+  const sentC={Negative:'EF4444',Positive:'22C55E',Neutral:'94A3B8'};
+  const prioC={High:'EF4444',Medium:'F59E0B',Low:'22C55E','-':'94A3B8'};
+  const R2=[HDR.map(h=>C(h,{bg:'1A1D27',fg:'E2E8F0',bold:true,sz:10,hz:'center',bd:brd('2e3354')}))];
+  d.forEach((x,i)=>{
+    const bg=i%2===0?'FFFFFF':'F8FAFC';
+    const cc=CAT_C[x.cat]||'64748B';
+    R2.push([
+      C(x.id,{bg,fg:'94A3B8',hz:'center',bd:brd()}),
+      C(x.dt||'',{bg,fg:'64748B',bd:brd()}),
+      C(x.name||'',{bg,fg:'374151',bd:brd()}),
+      C(x.comment||'',{bg,fg:'1E293B',wrap:true,bd:brd()}),
+      C(x.cat,{bg,fg:cc,bold:true,bd:brd()}),
+      C(x.sent,{bg,fg:sentC[x.sent]||'64748B',bold:true,hz:'center',bd:brd()}),
+      C(x.prio,{bg,fg:prioC[x.prio]||'64748B',bold:true,hz:'center',bd:brd()}),
+      C(x.owner||'',{bg,fg:'5B6AF0',bd:brd()}),
+    ]);
+  });
+  const ws2=XLSX.utils.aoa_to_sheet(R2);
+  ws2['!cols']=[{wch:4},{wch:12},{wch:22},{wch:55},{wch:20},{wch:10},{wch:10},{wch:24}];
+  ws2['!rows']=[{hpt:20},...Array(d.length).fill({hpt:42})];
+  ws2['!freeze']={xSplit:0,ySplit:1};
+  XLSX.utils.book_append_sheet(wb,ws2,'📋 Classified Data');
+
+  // ════════════════════════════════════════════════════════════════════════════
+  //  TAB 3 — INSIGHT REPORT
+  // ════════════════════════════════════════════════════════════════════════════
+  const R3=[]; const M3=[];
+  const sec3=(t)=>{R3.push([C(t,{bg:'5B6AF0',fg:'FFFFFF',bold:true,sz:12,bd:brd('4A59E0')}),C('',{bg:'5B6AF0'}),C('',{bg:'5B6AF0'}),C('',{bg:'5B6AF0'})]);M3.push({s:{r:R3.length-1,c:0},e:{r:R3.length-1,c:3}});};
+  const th3=(a,b,c,dd)=>[C(a,{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C(b,{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C(c,{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C(dd,{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()})];
+
+  R3.push([C('📄  TOSM Feedback — Insight Report',{bg:'0F1117',fg:'A5B4FC',bold:true,sz:16,hz:'center'}),C('',{bg:'0F1117'}),C('',{bg:'0F1117'}),C('',{bg:'0F1117'})]);M3.push({s:{r:0,c:0},e:{r:0,c:3}});
+  R3.push([C(`Generated: ${now}  |  Period: ${dates[0]||'—'} → ${dates[dates.length-1]||'—'}  |  ${n} entries`,{bg:'1A1D27',fg:'8892A4',sz:9,hz:'center'}),C('',{bg:'1A1D27'}),C('',{bg:'1A1D27'}),C('',{bg:'1A1D27'})]);M3.push({s:{r:1,c:0},e:{r:1,c:3}});
+  R3.push(blank4());
+
+  const insX=computeInsightsData(d);
+  sec3('🔥  TOP ISSUES (HIGH PRIORITY)');
+  R3.push(th3('Rank','Category','Count','Suggested Owner'));
+  topI.forEach(([cat,cnt],i)=>{
+    const bg=i%2===0?'FFF7F7':'FFFFFF'; const cc=CAT_C[cat]||'64748B';
+    R3.push([C(`#${i+1}`,{bg,fg:cc,bold:true,hz:'center',sz:12,bd:brd()}),C(cat,{bg,fg:cc,bold:true,sz:11,bd:brd()}),C(cnt,{bg,fg:'1E293B',bold:true,hz:'center',sz:12,bd:brd()}),C(OW[cat]||'Community',{bg,fg:'5B6AF0',bd:brd()})]);
+  });
+  R3.push(blank4());
+
+  sec3('⚠️  RISK ASSESSMENT');
+  R3.push(th3('Risk Item','Value','Level','Notes'));
+  insX.risk.forEach((r,i)=>{
+    const bg=i%2===0?'FFFBEB':'FFFFFF';
+    R3.push([C(r.title,{bg,fg:'1E293B',bold:true,bd:brd()}),C(r.val,{bg,fg:'374151',bold:true,hz:'center',bd:brd()}),C(r.lvl,{bg,fg:'374151',bd:brd()}),C(r.sub,{bg,fg:'64748B',wrap:true,bd:brd()})]);
+  });
+  R3.push(blank4());
+
+  sec3('📌  KEY PATTERNS');
+  insX.patterns.forEach((p,i)=>{
+    const bg=i%2===0?'F0F9FF':'FFFFFF';
+    R3.push([C(p.t,{bg,fg:'0369A1',bold:true,bd:brd()}),C(p.s,{bg,fg:'374151',wrap:true,bd:brd()}),C('',{bg}),C('',{bg})]);
+    M3.push({s:{r:R3.length-1,c:1},e:{r:R3.length-1,c:3}});
+  });
+  R3.push(blank4());
+
+  sec3('💡  RECOMMENDED ACTIONS');
+  R3.push(th3('Priority','Action','Owner','Detail'));
+  insX.actions.forEach((a,i)=>{
+    const bg=i%2===0?'F8FAFC':'FFFFFF';
+    const pc=a.lv==='h'?'EF4444':a.lv==='m'?'F59E0B':'22C55E';
+    const pico=a.lv==='h'?'🔴':a.lv==='m'?'🟡':'🟢';
+    R3.push([C(`${pico} ${a.plbl}`,{bg,fg:pc,bold:true,hz:'center',bd:brd()}),C(a.ac,{bg,fg:'1E293B',bold:true,bd:brd()}),C(a.ow,{bg,fg:'5B6AF0',bd:brd()}),C(a.dtl,{bg,fg:'64748B',wrap:true,bd:brd()})]);
+  });
+
+  const ws3=XLSX.utils.aoa_to_sheet(R3);
+  ws3['!cols']=[{wch:26},{wch:36},{wch:22},{wch:50}];
+  ws3['!rows']=R3.map(()=>({hpt:22}));
+  ws3['!merges']=M3;
+  XLSX.utils.book_append_sheet(wb,ws3,'📄 Insight Report');
+
+  // ════════════════════════════════════════════════════════════════════════════
+  //  TAB 4 — WORKFLOW AI
+  // ════════════════════════════════════════════════════════════════════════════
+  const R4=[]; const M4=[];
+  const sec4=(t)=>{R4.push([C(t,{bg:'5B6AF0',fg:'FFFFFF',bold:true,sz:12,bd:brd('4A59E0')}),C('',{bg:'5B6AF0'}),C('',{bg:'5B6AF0'}),C('',{bg:'5B6AF0'})]);M4.push({s:{r:R4.length-1,c:0},e:{r:R4.length-1,c:3}});};
+  const wide4=(v,bg,fg,bold=false,sz=10,wrap=false)=>{R4.push([C(v,{bg,fg,bold,sz,wrap,bd:brd()}),C('',{bg}),C('',{bg}),C('',{bg})]);M4.push({s:{r:R4.length-1,c:0},e:{r:R4.length-1,c:3}});};
+
+  R4.push([C('🤖  AI Workflow — TOSM Feedback Analysis',{bg:'0F1117',fg:'A5B4FC',bold:true,sz:16,hz:'center'}),C('',{bg:'0F1117'}),C('',{bg:'0F1117'}),C('',{bg:'0F1117'})]);M4.push({s:{r:0,c:0},e:{r:0,c:3}});
+  R4.push([C('ขั้นตอนการวิเคราะห์ข้อมูล Feedback ด้วย AI ตั้งแต่ต้นจนจบ',{bg:'1A1D27',fg:'8892A4',sz:9,hz:'center'}),C('',{bg:'1A1D27'}),C('',{bg:'1A1D27'}),C('',{bg:'1A1D27'})]);M4.push({s:{r:1,c:0},e:{r:1,c:3}});
+  R4.push(blank4());
+
+  sec4('📋  WORKFLOW: Data → AI → Clean → Insight → Report');
+  R4.push([C('Step',{bg:'22263A',fg:'8892A4',bold:true,sz:9,hz:'center',bd:brd()}),C('Stage',{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C('Description',{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C('Output',{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()})]);
+  [['1','📥 Data Input','นำเข้า CSV จาก Facebook Page / Line OA — columns: Comment Time, Name, Comment','Raw CSV file'],
+   ['2','🧹 Clean','กรอง Empty/Noise, Spam, URL ออกอัตโนมัติ — เหลือเฉพาะ entries ที่ actionable','Cleaned dataset'],
+   ['3','🤖 AI Classify','ใช้ rule-based keyword matching ภาษาไทย — assign Category, Sentiment, Priority, Suggested Owner','Classified JSON'],
+   ['4','📊 Aggregate','นับจำนวนตาม category/sentiment/priority — สร้าง distribution stats','Stats & counts'],
+   ['5','💡 Insight','วิเคราะห์ top issues, patterns, risk signals และ recommended actions','Insight report'],
+   ['6','📄 Report','Render Dashboard HTML + Export Excel 4 tabs','Final deliverable'],
+  ].forEach(([step,stage,desc,out],i)=>{
+    const bg=i%2===0?'F0F4FF':'FFFFFF';
+    R4.push([C(step,{bg,fg:'5B6AF0',bold:true,sz:14,hz:'center',bd:brd()}),C(stage,{bg,fg:'1E293B',bold:true,bd:brd()}),C(desc,{bg,fg:'374151',wrap:true,bd:brd()}),C(out,{bg,fg:'64748B',bd:brd()})]);
+  });
+  R4.push(blank4());
+
+  sec4('🏷️  CLASSIFICATION RULES (Rule-based Keyword Matching)');
+  R4.push([C('Category',{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C('Keywords (TH)',{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C('Priority',{bg:'22263A',fg:'8892A4',bold:true,sz:9,hz:'center',bd:brd()}),C('Suggested Owner',{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()})]);
+  [['Missing Reward','รางวัล+ไม่ได้ / ไม่เข้า / หาย / ลืมแอด','High','Product / QA'],
+   ['Bug Report','เด้ง / หลุด / บัค / seed หาย / เควสไม่ขึ้น','High','Developer / QA'],
+   ['Login Issue','ล็อคอิน / login / เข้าไม่ได้ / อัพเดต+ไม่ได้ / app store','High','Developer'],
+   ['Gacha & Content','กาชา / gacha / เรท / ตู้+UR','Medium','Marketing / Game Design'],
+   ['Game Balance','บอส+แรง / ดัน+ยาก / extra level / ร้านค้า+รี','Medium','Game Design / Product'],
+   ['Feature Request','อยากได้ / อนาคต+เอา','Low','Game Design / Product'],
+   ['Positive Feedback','ขอบคุณ / ดีมาก / สุดยอด / เยี่ยม / ลุยยย','N/A','Community'],
+  ].forEach(([cat,kw,prio,ow],i)=>{
+    const bg=i%2===0?'F8FAFC':'FFFFFF'; const cc=CAT_C[cat]||'64748B';
+    const pc=prio==='High'?'EF4444':prio==='Medium'?'F59E0B':prio==='Low'?'22C55E':'8892A4';
+    R4.push([C(cat,{bg,fg:cc,bold:true,bd:brd()}),C(kw,{bg,fg:'374151',wrap:true,bd:brd()}),C(prio,{bg,fg:pc,bold:true,hz:'center',bd:brd()}),C(ow,{bg,fg:'5B6AF0',bd:brd()})]);
+  });
+  R4.push(blank4());
+
+  sec4('📝  PROMPT LOG — Prompts ที่ใช้จริงในการ Classify & Summarize');
+  [
+    ['Prompt 1 — Data Classification',
+     'Given this player comment from a mobile game: "{comment}"\nClassify into: category, sentiment (Negative/Positive/Neutral), priority (High/Medium/Low/-)\nRules: High = affects gameplay/economy; Medium = UX/satisfaction; Low = informational\nOutput JSON only.',
+     'ใช้ classify แต่ละ comment ทีละรายการ — ตัดสินจากเนื้อหาจริง ไม่ใช่ชื่อผู้ใช้'],
+    ['Prompt 2 — Batch Classification (Upload)',
+     'Rule-based keyword matching สำหรับ Thai game community. Apply to each CSV row.\nMissing Reward: รางวัล+ไม่ได้/หาย · Bug: เด้ง/หลุด/บัค · Login: ล็อคอิน/app store\nGacha: กาชา/เรท/ตู้UR · Balance: บอส+แรง/extra level · Positive: ขอบคุณ/ดีมาก',
+     'ใช้เป็น system prompt สำหรับ Upload feature — ทำงาน offline ไม่ต้องเรียก LLM API'],
+    ['Prompt 3 — Insight Summarization',
+     'Analyze classified feedback summary: Total={n}, Negative={neg_pct}%, Missing Reward={miss}, Bug={bug}, Churn={churn}\nProvide: Top 3 critical issues | Key patterns | Risk signals | 3-5 recommended actions\nOutput in Thai, concise, actionable format.',
+     'ส่ง aggregate stats แทน raw comments — ลด token และได้ output ที่ actionable มากขึ้น'],
+    ['Prompt 4 — Human Review Sampling',
+     'Review 10 randomly sampled classified entries. For each:\n- Is the category correct? (Yes / No / Partial)\n- Is the sentiment correct? (Yes / No)\n- Is the priority appropriate? (Yes / No)\nFocus on ambiguous cases with heavy Thai slang.',
+     'ใช้ spot-check 10% ของข้อมูล — validate ความแม่นยำของ AI classification ก่อนใช้งาน'],
+  ].forEach(([name,prompt,desc],i)=>{
+    const bg1=i%2===0?'EEF2FF':'F5F3FF'; const bg2=i%2===0?'FAFAFE':'FAFAFF';
+    wide4(name,bg1,'4338CA',true,11);
+    wide4(prompt,bg2,'374151',false,9,true);
+    wide4('📌 '+desc,bg1,'5B6AF0',false,10,true);
+    R4.push(blank4());
+  });
+
+  sec4('⚠️  LIMITATIONS & VALIDATION');
+  R4.push([C('Issue',{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C('Detail',{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C('Recommendation',{bg:'22263A',fg:'8892A4',bold:true,sz:9,bd:brd()}),C('',{bg:'22263A'})]);
+  [['ภาษาสแลง / คำสั้น','คำเช่น "โปะ", "น้า", "เมิง" อาจถูก classify ผิด','Manual review เพิ่มเติมสำหรับ High priority'],
+   ['ไม่มี context ระหว่าง replies','"ขอบคุณครับ" ใน reply อาจถูก classify เป็น Positive','ดู original thread ประกอบก่อนตัดสินใจ'],
+   ['ไม่ detect sarcasm / irony','"ขยายไปอีกครึ่งปีเลยนะ" อาจถูก classify ผิด','Review entries ที่ใช้ sarcasm รูปแบบต่างๆ'],
+   ['Priority อิงจาก keyword ไม่ใช่จำนวน users','1 คนร้องเรียนอาจได้ High priority เท่ากับ 20 คน','ดู count ใน Top Issues ประกอบ'],
+   ['Validation Accuracy (spot-check 10%)','Correct: 77% | Partial: 23% | Wrong: 0%','แนะนำ human review 10-20% ของ High priority entries'],
+  ].forEach(([a,b,c],i)=>{
+    const bg=i%2===0?'FFFBEB':'FFFFFF';
+    R4.push([C('⚠️ '+a,{bg,fg:'D97706',bold:true,bd:brd()}),C(b,{bg,fg:'374151',wrap:true,bd:brd()}),C('💡 '+c,{bg,fg:'5B6AF0',wrap:true,bd:brd()}),C('',{bg})]);
+    M4.push({s:{r:R4.length-1,c:2},e:{r:R4.length-1,c:3}});
+  });
+
+  const ws4=XLSX.utils.aoa_to_sheet(R4);
+  ws4['!cols']=[{wch:24},{wch:44},{wch:44},{wch:24}];
+  ws4['!rows']=R4.map((_,i)=>i===0?{hpt:28}:i===1?{hpt:16}:{hpt:22});
+  ws4['!merges']=M4;
+  XLSX.utils.book_append_sheet(wb,ws4,'🤖 Workflow AI');
+
+  // ── Write file ─────────────────────────────────────────────────────────────
+  const wbout=XLSX.write(wb,{bookType:'xlsx',type:'binary',cellStyles:true});
+  const s2ab=s=>{const b=new ArrayBuffer(s.length),v=new Uint8Array(b);for(let i=0;i<s.length;i++)v[i]=s.charCodeAt(i)&0xff;return b;};
+  const blob=new Blob([s2ab(wbout)],{type:'application/octet-stream'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`TOSM_Feedback_${now}.xlsx`;a.click();
+}
+
+// ── UPLOAD ────────────────────────────────────────────────────────────────────
+function setM(m){upMode=m;document.getElementById('mRep').classList.toggle('on',m==='r');document.getElementById('mMrg').classList.toggle('on',m==='m');}
+function onDrop(e){e.preventDefault();document.getElementById('dz').classList.remove('ov');const f=e.dataTransfer.files[0];if(f&&f.name.endsWith('.csv'))ldFile(f);else alert('กรุณาเลือกไฟล์ .csv');}
+function detectDelim(line){
+  const scores={',':0,';':0,'\t':0};
+  let q=false;
+  for(const ch of line){
+    if(ch==='"'){q=!q;}
+    else if(!q&&scores[ch]!==undefined)scores[ch]++;
+  }
+  return Object.entries(scores).sort((a,b)=>b[1]-a[1])[0][0];
+}
+function ldFile(file){
+  const tryLoad=(encoding)=>{
+    const r=new FileReader();
+    r.onload=e=>{
+      let text=e.target.result;
+      // Strip BOM (UTF-8 BOM = \uFEFF)
+      if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+      const ls=text.split(/\r?\n/).filter(l=>l.trim());
+      if(ls.length<2){alert('ไฟล์ว่างเปล่า');return;}
+      const delim=detectDelim(ls[0]);
+      csvH=pcCSV(ls[0],delim);
+      csvR=ls.slice(1).map(l=>pcCSV(l,delim));
+      showPrev(file.name);
+    };
+    r.readAsText(file,encoding);
+  };
+  tryLoad('UTF-8');
+}
+function pcCSV(line,delim=','){const res=[];let cur='',q=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(q&&line[i+1]==='"'){cur+='"';i++;}else q=!q;}else if(ch===delim&&!q){res.push(cur.trim());cur='';}else cur+=ch;}res.push(cur.trim());return res;}
+function showPrev(fn){
+  const lo=csvH.map(h=>h.toLowerCase());
+  // detect ทีละคอลัมน์ โดย exclude index ที่จับได้แล้ว ป้องกัน "Comment Time" ถูกนับ 2 ครั้ง
+  const di=lo.findIndex(h=>h.includes('time')||h.includes('date')||h.includes('วัน')||h.includes('เวลา'));
+  const ni=lo.findIndex((h,i)=>i!==di&&(h.includes('name')||h.includes('user')||h.includes('ชื่อ')));
+  const ci=lo.findIndex((h,i)=>i!==di&&i!==ni&&(h.includes('comment')||h.includes('text')||h.includes('message')||h.includes('ความคิด')||h.includes('คอมเมนต์')||h.includes('ข้อความ')));
+  const mk=(sel,k)=>`<select data-c="${k}"><option value="">—</option>`+csvH.map((h,i)=>`<option value="${i}"${i===sel?' selected':''}>${h}</option>`).join('')+'</select>';
+  document.getElementById('cmR').innerHTML=`
+    <div class="cr"><span>🕐 Datetime</span><span style="margin:0 8px;color:var(--mu)">→</span>${mk(di,'dt')}</div>
+    <div class="cr"><span>👤 Name</span><span style="margin:0 8px;color:var(--mu)">→</span>${mk(ni,'n')}</div>
+    <div class="cr"><span>💬 Comment</span><span style="margin:0 8px;color:var(--mu)">→</span>${mk(ci,'c')}</div>`;
+  document.getElementById('pvTtl').textContent='📄 '+fn;
+  document.getElementById('pvMeta').textContent=csvR.length+' rows · '+csvH.length+' cols';
+  const pi=ci>=0?ci:csvH.length-1;
+  document.getElementById('pvB').innerHTML=csvR.slice(0,6).map((row,i)=>`<tr><td style="color:var(--mu)">${i+1}</td><td class="tc">${(row[pi]||'').substring(0,70)||'—'}</td><td colspan="4" style="color:var(--mu);font-size:11px">pending...</td></tr>`).join('');
+  const btn=document.getElementById('impBtn');btn.textContent='✨ Classify & Import';btn.disabled=false;btn.onclick=doImp;
+  document.getElementById('pvCard').style.display='block';
+}
+function cancelUp(){csvR=null;csvH=[];document.getElementById('pvCard').style.display='none';document.getElementById('fi').value='';}
+function getCI(k){const s=document.querySelector(`#cmR select[data-c="${k}"]`);if(!s||s.value==='')return -1;const v=parseInt(s.value);return isNaN(v)?-1:v;}
+function classRow(cmt){
+  const c=(cmt||'').toLowerCase();
+  const nw=['ไม่ได้','ไม่เข้า','หาย','บัค','เด้ง','หลุด','ล็อคอิน','เข้าไม่ได้','น่าเกลียด','ผิดหวัง','หลอก','ชุ่ย','แย่'];
+  const pw=['ขอบคุณ','ดีมาก','สุดยอด','เยี่ยม','น่ารัก','ได้แล้ว','ลุยยย','เย้','ฉ่ำ','แจกเยอะ'];
+  const hn=nw.some(w=>c.includes(w)), hp=pw.some(w=>c.includes(w));
+  const sent=hn&&!hp?'Negative':hp&&!hn?'Positive':hn&&hp?'Negative':'Neutral';
+  let cat='Customer Service',prio='Low';
+  if(!cmt.trim()){cat='Empty/Noise';prio='-';}
+  else if(c.includes('http')||c.includes('www.')){cat='Spam/Irrelevant';prio='-';}
+  else if((c.includes('รางวัล')||c.includes('ของ'))&&(c.includes('ไม่ได้')||c.includes('ไม่เข้า')||c.includes('หาย')||c.includes('ลืม'))){cat='Missing Reward';prio='High';}
+  else if(c.includes('เด้ง')||c.includes('หลุด')||c.includes('บัค')||(c.includes('หาย')&&(c.includes('seed')||c.includes('เมล็ด')||c.includes('เหรียญ')))||(c.includes('เควส')&&c.includes('ไม่'))){cat='Bug Report';prio='High';}
+  else if(c.includes('ล็อคอิน')||c.includes('login')||(c.includes('อัพเดต')&&c.includes('ไม่'))||c.includes('app store')){cat='Login Issue';prio='High';}
+  else if(c.includes('กาชา')||c.includes('gacha')||c.includes('เรท')||(c.includes('ตู้')&&c.includes('ur'))){cat='Gacha & Content';prio='Medium';}
+  else if((c.includes('บอส')&&(c.includes('แรง')||c.includes('ยาก')))||c.includes('extra level')||(c.includes('ร้านค้า')&&c.includes('รี'))){cat='Game Balance';prio='Medium';}
+  else if(c.includes('อยากได้')||(c.includes('อนาคต')&&c.includes('เอา'))){cat='Feature Request';prio='Low';}
+  else if(hp&&!hn){cat='Positive Feedback';prio='-';}
+  else if(c.length<5){cat='Empty/Noise';prio='-';}
+  return{cat,sent,prio,owner:OW[cat]||'Community'};
+}
+async function doImp(){
+  if(!csvR||!csvR.length)return;
+  const btn=document.getElementById('impBtn');btn.disabled=true;btn.textContent='⏳ Classifying...';
+  const di=getCI('dt'),ni=getCI('n'),ci=getCI('c');
+  document.getElementById('prg').style.display='block';
+  const lg=document.getElementById('lg');lg.style.display='block';lg.innerHTML='';
+  const res=[];
+  for(let i=0;i<csvR.length;i++){
+    const row=csvR[i];
+    const dt=(di>=0?row[di]:'').split(' ')[0].substring(0,10);
+    const name=ni>=0?row[ni]:'', cmt=ci>=0?row[ci]:row[row.length-1]||'';
+    const{cat,sent,prio,owner}=classRow(cmt);
+    if(cat==='Empty/Noise')continue;
+    res.push({id:i+1,dt,name,comment:cmt,cat,sent,prio,owner});
+    document.getElementById('pf').style.width=((i+1)/csvR.length*100)+'%';
+    if(i%20===0||i===csvR.length-1){lg.innerHTML+=`<div class="lok">✓ ${i+1}/${csvR.length}</div>`;lg.scrollTop=9999;await new Promise(r=>setTimeout(r,5));}
+  }
+  lg.innerHTML+=`<div class="lin">Missing Reward:${res.filter(x=>x.cat==='Missing Reward').length} · Bug:${res.filter(x=>x.cat==='Bug Report').length} · Positive:${res.filter(x=>x.cat==='Positive Feedback').length}</div>`;
+  if(upMode==='r'){DATA=res;}else{const mx=Math.max(...DATA.map(x=>x.id),0);res.forEach((r,i)=>r.id=mx+i+1);DATA=[...DATA,...res];}
+  dashDirty=true;
+  lg.innerHTML+=`<div class="lok">✅ Done — ${DATA.length} entries</div>`;
+  document.getElementById('pvB').innerHTML=res.slice(0,6).map(x=>`<tr><td style="color:var(--mu)">${x.id}</td><td class="tc">${(x.comment||'').substring(0,70)||'—'}</td><td><span class="cb ${catCls(x.cat)}">${x.cat}</span></td><td><span class="pl ${x.sent==='Negative'?'pn':x.sent==='Positive'?'pp':'pu2'}">${x.sent}</span></td><td><span class="pl ${x.prio==='High'?'ph2':x.prio==='Medium'?'pm':x.prio==='Low'?'plo':'pna'}">${x.prio}</span></td><td><span class="owp">${x.owner}</span></td></tr>`).join('');
+  btn.disabled=false;btn.textContent='✅ ดู Dashboard';
+  btn.onclick=()=>{
+    showTab('dash',document.querySelectorAll('.tb')[0]);
+    renderAll();filt();buildCatSel();buildOwSel();initDates();
+    document.getElementById('newBdg').style.display='none';
+  };
+  document.getElementById('newBdg').style.display='inline';
+}
+</script>
+</body>
+</html>
